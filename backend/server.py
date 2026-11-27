@@ -178,6 +178,8 @@ class ExamIn(BaseModel):
         v = (v or "").strip()
         if v and not (v.startswith("https://") and len(v) > 30):
             raise ValueError("Le lien Teams doit commencer par https://")
+        if v and "sig=" not in v:
+            raise ValueError("Lien Teams incomplet : il doit se terminer par « …&sig=… ». Recopiez-le depuis Flux de travail → votre flux → bouton « Copier ».")
         return v or None
     windows: List[Dict[str, str]] = []
 
@@ -319,7 +321,8 @@ async def send_teams(url: str, title: str, facts: list) -> tuple:
         async with httpx.AsyncClient(timeout=10.0) as client:
             r = await client.post(url, json=card)
         if r.status_code >= 300:
-            return False, f"HTTP {r.status_code}"
+            hint = {401: " (le lien est incomplet — il doit contenir « sig= » — ou le flux exige une authentification : choisissez « Tout le monde »)", 404: " (lien périmé ou flux supprimé)", 400: " (contenu refusé)"}.get(r.status_code, "")
+            return False, f"HTTP {r.status_code}{hint}"
         return True, ""
     except httpx.HTTPError as e:
         logging.warning("Teams webhook failed: %s", type(e).__name__)
@@ -665,6 +668,8 @@ async def update_me(body: ProfileIn, user: dict = Depends(current_teacher)):
         url = body.teams_webhook.strip()
         if url and not (url.startswith("https://") and len(url) > 30):
             raise HTTPException(status_code=400, detail="L'URL du webhook Teams doit commencer par https://")
+        if url and "sig=" not in url:
+            raise HTTPException(status_code=400, detail="Lien Teams incomplet : il doit se terminer par « …&sig=… ». Recopiez-le depuis Flux de travail → votre flux → « Copier ».")
         upd["teams_webhook"] = url
     if body.teams_email is not None:
         em = body.teams_email.strip().lower()
