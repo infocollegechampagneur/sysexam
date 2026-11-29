@@ -2,12 +2,12 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 export const TEAMS_STEPS = [
-  "Dans Teams, ouvrez le canal OU le clavardage de groupe où vous voulez recevoir les alertes.",
-  "Cliquez sur « ⋯ » (à côté du nom du canal, ou en haut du clavardage) → « Flux de travail » (Workflows).",
-  "Choisissez « Publier dans un canal lorsqu'une demande de webhook est reçue » (ou « …dans une conversation… » pour un clavardage).",
-  "Laissez « Tout le monde » comme option d'authentification, cliquez « Ajouter le flux de travail », puis « Copier » le lien (il est très long et se termine par « &sig=… » : copiez-le au complet).",
-  "Collez le lien ci-dessus, enregistrez, puis « Tester » : une carte apparaît dans Teams en quelques secondes.",
-  "Toutes les personnes membres de ce canal ou de ce clavardage voient l'alerte : inutile de configurer chaque collègue.",
+  "Dans Teams, ouvrez le clavardage de groupe (ou le canal) où les alertes doivent arriver.",
+  "Cliquez sur « ⋯ » → « Flux de travail », puis cherchez « webhook » et choisissez « Lors de la réception d'une requête de lien de rappel HTTP, envoyer un message dans… » (anciennement « Publier dans un canal lorsqu'une demande de webhook est reçue »).",
+  "Cliquez « Ajouter le flux de travail », puis « Copier le lien du webhook ».",
+  "Collez le lien ci-dessus, enregistrez l'examen, puis cliquez « Tester ». Une carte apparaît dans Teams en quelques secondes.",
+  "Si le test répond 401 : « Modifier » le flux → ouvrez le premier bloc → « Qui peut déclencher le flux ? » = « Tout le monde » → Enregistrer → recopiez le lien.",
+  "Toutes les personnes membres de ce clavardage ou canal voient l'alerte : inutile de configurer chaque collègue.",
 ];
 
 export const TeamsHelpSteps = ({ testId = "teams-help" }) => {
