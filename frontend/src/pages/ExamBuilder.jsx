@@ -149,7 +149,7 @@ export default function ExamBuilder() {
             </div>
             <div className="md:col-span-2 rounded-lg border border-indigo-200 bg-indigo-50/50 p-4" data-testid="exam-teams-section">
               <Label className="flex items-center gap-1.5"><MessageSquare className="h-4 w-4 text-indigo-700" />Alertes Teams de cet examen (clavardage de groupe ou canal)</Label>
-              <p className="mb-3 mt-1 text-xs text-slate-500">Chaque examen a sa propre étiquette d'alerte : seules les demandes d'aide de <strong>cet</strong> examen arrivent dans le clavardage choisi, une seule fois, et seules les personnes membres de ce clavardage les voient.</p>
+              <p className="mb-3 mt-1 text-xs text-slate-500">Collez l'adresse courriel du canal Teams de l'équipe concernée : seules les demandes d'aide de <strong>cet</strong> examen y sont publiées, une seule fois, et seuls les membres de l'équipe les voient.</p>
               <ExamRelayField form={form} set={set} meta={meta} busy={relayBusy} onTest={testRelay} />
               <details className="mt-3">
                 <summary className="cursor-pointer text-xs font-medium text-indigo-800" data-testid="exam-teams-webhook-toggle">Méthode A (si votre organisation permet « Tout le monde ») : lien webhook Teams</summary>
@@ -159,7 +159,7 @@ export default function ExamBuilder() {
                 </div>
               </details>
               {!meta.id && (form.teams_webhook || form.relay_email) && <p className="mt-1 text-xs text-slate-500">Enregistrez l'examen une première fois pour pouvoir tester.</p>}
-              <TeamsHelpSteps testId="exam-teams-help" alertKey={meta.alert_key} />
+              <TeamsHelpSteps testId="exam-teams-help" />
             </div>
           </div>
         </TabsContent>

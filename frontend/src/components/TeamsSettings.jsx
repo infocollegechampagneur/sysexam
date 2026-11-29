@@ -23,7 +23,7 @@ export const TeamsSettings = ({ user, setUser }) => {
   return (
     <div className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-4" data-testid="teams-settings">
       <p className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MessageSquare className="h-4 w-4 text-indigo-700" />Alertes d'aide dans Microsoft Teams</p>
-      <p className="mt-1 text-xs text-slate-600">Quand un élève clique « J'ai besoin d'aide », une carte apparaît dans le canal ou le clavardage Teams de votre choix : soit par un lien webhook Teams (méthode A), soit par un courriel relayé automatiquement dans Teams (méthode B, sans droits d'administrateur). Dépliez l'aide ci-dessous.</p>
+      <p className="mt-1 text-xs text-slate-600">Quand un élève clique « J'ai besoin d'aide », l'alerte est publiée dans Teams. Le plus simple : dans chaque examen, collez l'adresse courriel du canal Teams de l'équipe (⋯ → Obtenir l'adresse e-mail). Les réglages ci-dessous sont vos alertes personnelles, en complément.</p>
       <label className="mt-3 block text-xs font-medium text-slate-700">Lien Teams (canal ou clavardage de groupe)</label>
       <div className="mt-1 flex gap-2">
         <Input value={link} onChange={(e) => setLink(e.target.value)} placeholder={user?.teams_configured ? "Lien enregistré — collez un nouveau lien pour le remplacer" : "https://….logic.azure.com/… ou https://….powerautomate.com/…"} autoComplete="off" className="bg-white" data-testid="teams-link-input" />
@@ -39,11 +39,11 @@ export const TeamsSettings = ({ user, setUser }) => {
         <Mail className="h-3.5 w-3.5 text-slate-500" />Recevoir aussi l'alerte à mon courriel ({user?.email})
       </label>
       <button type="button" onClick={() => setShowEmail((s) => !s)} className="mt-3 flex items-center gap-1 text-xs text-slate-500" data-testid="teams-email-toggle">
-        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showEmail ? "rotate-180" : ""}`} />Autre méthode : adresse courriel d'un canal Teams (moins fiable)
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showEmail ? "rotate-180" : ""}`} />Mon canal Teams personnel (adresse courriel du canal)
       </button>
       {showEmail && (
         <div className="mt-2 flex gap-2">
-          <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nomducanal.xxxxx@amer.teams.ms" autoComplete="off" className="bg-white" data-testid="teams-email-input" />
+          <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nomducanal.xxxxx@ca.teams.ms" autoComplete="off" className="bg-white" data-testid="teams-email-input" />
           <Button variant="outline" onClick={() => save({ teams_email: email.trim() })} disabled={email.trim().toLowerCase() === (user?.teams_email || "") || !!busy} data-testid="teams-email-save-btn">Enregistrer</Button>
         </div>
       )}
