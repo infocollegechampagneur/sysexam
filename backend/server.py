@@ -87,6 +87,11 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
+def new_alert_key():
+    return "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+
+
+
 def new_code():
     return "".join(random.choices(string.ascii_uppercase.replace("O", "").replace("I", "") + "23456789", k=6))
 
@@ -170,7 +175,16 @@ class ExamIn(BaseModel):
     doc_answer_mode: str = "separate"  # separate | inline
     help_recipients: List[str] = []
     teams_webhook: Optional[str] = None
+    relay_email: Optional[str] = None
     managers: List[str] = []
+
+    @field_validator("relay_email")
+    @classmethod
+    def _check_relay(cls, v):
+        v = (v or "").strip().lower()
+        if v and ("@" not in v or " " in v):
+            raise ValueError("Adresse courriel relais invalide")
+        return v or None
 
     @field_validator("teams_webhook")
     @classmethod
@@ -349,7 +363,11 @@ async def notify_help_teams(req: dict, exam: dict):
             sent.append("exam")
     addresses = {u["teams_email"] for u in users if u.get("teams_email")} | {u["email"] for u in users if u.get("notify_email")}
     mailed = await asyncio.gather(*[asyncio.to_thread(send_help_alert, a, req["student_name"], exam.get("title") or "", req.get("reason") or "", when) for a in addresses])
-    await db.help_requests.update_one({"id": req["id"]}, {"$set": {"teams_sent": sent, "emails_sent": [a for a, ok in zip(addresses, mailed) if ok]}})
+    emails_sent = [a for a, ok in zip(addresses, mailed) if ok]
+    if exam.get("relay_email"):
+        if await asyncio.to_thread(send_help_alert, exam["relay_email"], req["student_name"], exam.get("title") or "", req.get("reason") or "", when, exam.get("alert_key")):
+            emails_sent.append(f"relais:{exam['relay_email']}")
+    await db.help_requests.update_one({"id": req["id"]}, {"$set": {"teams_sent": sent, "emails_sent": emails_sent}})
 
 
 def bank_question(q: dict) -> dict:
@@ -903,7 +921,7 @@ async def create_exam(body: ExamIn, user: dict = Depends(current_teacher)):
         code = new_code()
     data = body.model_dump()
     data["settings"]["exit_code"] = data["settings"].get("exit_code") or new_exit_code()
-    exam = {**data, "id": str(uuid.uuid4()), "teacher_id": user["id"], "code": code, "file": None, "created_at": now_iso()}
+    exam = {**data, "id": str(uuid.uuid4()), "teacher_id": user["id"], "code": code, "file": None, "created_at": now_iso(), "alert_key": new_alert_key()}
     await db.exams.insert_one(exam)
     exam.pop("_id", None)
     await sync_bank(user["id"], exam)
@@ -912,7 +930,27 @@ async def create_exam(body: ExamIn, user: dict = Depends(current_teacher)):
 
 @api.get("/exams/{exam_id}")
 async def get_exam(exam_id: str, user: dict = Depends(current_teacher)):
-    return await own_exam(exam_id, user)
+    exam = await own_exam(exam_id, user)
+    if not exam.get("alert_key"):
+        exam["alert_key"] = new_alert_key()
+        await db.exams.update_one({"id": exam_id}, {"$set": {"alert_key": exam["alert_key"]}})
+    return exam
+
+
+@api.post("/exams/{exam_id}/relay-test")
+async def exam_relay_test(exam_id: str, user: dict = Depends(current_teacher)):
+    exam = await db.exams.find_one({"id": exam_id, **exam_access(user)}, {"_id": 0, "relay_email": 1, "alert_key": 1, "title": 1})
+    if not exam:
+        raise HTTPException(status_code=404, detail="Examen introuvable")
+    if not exam.get("relay_email"):
+        raise HTTPException(status_code=400, detail="Aucun courriel relais enregistré pour cet examen (enregistrez l'examen d'abord)")
+    if not mail_configured():
+        raise HTTPException(status_code=400, detail="Le courriel n'est pas configuré sur le serveur")
+    when = datetime.now(timezone.utc).astimezone().strftime("%H:%M")
+    ok = await asyncio.to_thread(send_help_alert, exam["relay_email"], "Élève test", exam.get("title") or "", "Ceci est un test : le relais Teams de cet examen fonctionne.", when, exam.get("alert_key"))
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Échec de l'envoi du courriel à {exam['relay_email']}")
+    return {"ok": True, "subject_tag": f"[MonExam:{exam.get('alert_key')}]"}
 
 
 @api.post("/exams/{exam_id}/duplicate", status_code=201)
@@ -922,7 +960,7 @@ async def duplicate_exam(exam_id: str, user: dict = Depends(current_teacher)):
     while await db.exams.find_one({"code": code}):
         code = new_code()
     exam = {k: v for k, v in src.items() if k not in ("id", "code", "teacher_id", "created_at", "paused_at", "pause_message", "file", "managers")}
-    exam.update({"id": str(uuid.uuid4()), "code": code, "teacher_id": user["id"], "title": f"{src['title']} (copie)", "status": "draft",
+    exam.update({"id": str(uuid.uuid4()), "code": code, "teacher_id": user["id"], "title": f"{src['title']} (copie)", "status": "draft", "alert_key": new_alert_key(), "relay_email": None,
                  "windows": [], "file": None, "managers": [m for m in (src.get("managers") or []) + [src["teacher_id"]] if m != user["id"]], "created_at": now_iso()})
     exam["settings"] = {**(src.get("settings") or {}), "exit_code": new_exit_code()}
     if src.get("file"):

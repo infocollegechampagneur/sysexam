@@ -76,10 +76,11 @@ def send_ops_alert(subject: str, text: str) -> bool:
         return False
 
 
-def send_help_alert(to: str, student: str, exam_title: str, reason: str, when: str) -> bool:
+def send_help_alert(to: str, student: str, exam_title: str, reason: str, when: str, alert_key: str = None) -> bool:
     if not mail_configured():
         return False
-    subject = f"[MonExam] {student} a besoin d'aide — {exam_title}"
+    tag = f"[MonExam:{alert_key}]" if alert_key else "[MonExam]"
+    subject = f"{tag} {student} a besoin d'aide — {exam_title}"
     text = f"L'élève {student} demande de l'aide pendant l'examen « {exam_title} » ({when}).\n" + (f"Motif : {reason}\n" if reason else "") + f"\nSurveillance : {site_url()}/enseignant"
     html = f"""<div style="font-family:Arial,sans-serif;max-width:560px;color:#0f172a">
 <h2 style="color:#b45309;margin:0 0 8px">🙋 {escape(student)} a besoin d'aide</h2>
