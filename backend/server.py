@@ -350,7 +350,7 @@ async def help_recipient_ids(exam: dict) -> list:
 
 async def notify_help_teams(req: dict, exam: dict):
     users = await db.users.find({"id": {"$in": req["recipients"]}}, {"_id": 0, "teams_webhook": 1, "teams_email": 1, "email": 1, "id": 1, "notify_email": 1}).to_list(100)
-    when = datetime.now(timezone.utc).astimezone().strftime("%H:%M")
+    when = datetime.now(LOCAL_TZ).strftime("%H:%M")
     facts = [("Élève", req["student_name"]), ("Examen", exam.get("title") or ""), ("Heure", when)]
     if req.get("reason"):
         facts.append(("Motif", req["reason"]))
@@ -701,7 +701,7 @@ async def update_me(body: ProfileIn, user: dict = Depends(current_teacher)):
 @api.post("/auth/me/teams-test")
 async def teams_test(user: dict = Depends(current_teacher)):
     u = await db.users.find_one({"id": user["id"]}, {"_id": 0, "teams_webhook": 1, "teams_email": 1, "email": 1, "notify_email": 1})
-    when = datetime.now(timezone.utc).astimezone().strftime("%H:%M")
+    when = datetime.now(LOCAL_TZ).strftime("%H:%M")
     done = []
     if u.get("teams_webhook"):
         ok, err = await send_teams(u["teams_webhook"], "Test MonExamEnLigne", [("Destinataire", user["name"]), ("Message", "Si vous voyez cette carte, les alertes d'aide fonctionneront.")])
@@ -946,7 +946,7 @@ async def exam_relay_test(exam_id: str, user: dict = Depends(current_teacher)):
         raise HTTPException(status_code=400, detail="Aucun courriel relais enregistré pour cet examen (enregistrez l'examen d'abord)")
     if not mail_configured():
         raise HTTPException(status_code=400, detail="Le courriel n'est pas configuré sur le serveur")
-    when = datetime.now(timezone.utc).astimezone().strftime("%H:%M")
+    when = datetime.now(LOCAL_TZ).strftime("%H:%M")
     ok = await asyncio.to_thread(send_help_alert, exam["relay_email"], "Élève test", exam.get("title") or "", "Ceci est un test : le relais Teams de cet examen fonctionne.", when, exam.get("alert_key"))
     if not ok:
         raise HTTPException(status_code=400, detail=f"Échec de l'envoi du courriel à {exam['relay_email']}")
