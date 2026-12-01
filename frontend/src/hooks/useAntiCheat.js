@@ -33,12 +33,16 @@ export function useAntiCheat({ active, settings, onEvent }) {
     const norm = (t) => (t || "").replace(/\s+/g, " ").trim();
     const onClip = (e) => {
       if (!block) return;
-      const zone = desktopAllowed.length && e.target?.closest?.("[data-answer-zone]");
-      if (zone) {
+      if (desktopAllowed.length) {
+        const zone = e.target?.closest?.("[data-answer-zone]");
         const verb = { copy: "copié", cut: "coupé", paste: "collé" }[e.type];
         const text = (e.type === "paste" ? e.clipboardData?.getData("text") : String(window.getSelection() || "")) || "";
         if (e.type !== "paste") internalClipRef.current = norm(text);
         const words = (text.trim().match(/\S+/g) || []).length;
+        if (!zone) {
+          if (e.type === "paste") { e.preventDefault(); return; }
+          return emit("clipboard_tool", `A ${verb} ${words} mot(s) du texte de l'examen (lecture par ${desktopAllowed.join(", ")})`);
+        }
         const before = e.type === "paste" ? (zone.tagName === "INPUT" ? zone.value : zone.innerText || "").slice(0, 6000) : "";
         return emit("clipboard_tool", `A ${verb} ${words} mot(s) dans sa zone de réponse (permis pour ${desktopAllowed.join(", ")})`, 0, e.type === "paste" ? text.slice(0, 3000) : "", before);
       }
