@@ -95,6 +95,10 @@ async function reclaimFocus(reason) {
   try {
     if (lockTools.length) {
       const fg = await foregroundProcess();
+      if (!locked || win.isDestroyed()) return;
+      if (win.isFocused()) { log(`focus déjà revenu à l'examen (${reason})`); return; }
+      const self = path.basename(process.execPath, ".exe").toLowerCase();
+      if (fg && (fg === self || fg.startsWith("monexam") || fg === "electron")) { log(`avant-plan = examen (${fg}), rien à faire`); return; }
       const ok = allowedProcesses().some((p) => fg === p || fg.startsWith(p));
       if (ok) { log(`focus laissé à ${fg} (outil permis)`); return; }
       log(`focus perdu (${reason}) vers "${fg || "?"}" → rappel de la fenêtre d'examen`);
@@ -105,7 +109,7 @@ async function reclaimFocus(reason) {
     win.moveTop();
     win.focus();
     win.webContents.focus();
-    win.webContents.send("exit-attempt", reason);
+    if (reason !== "blur") win.webContents.send("exit-attempt", reason);
   } finally { refocusing = false; }
 }
 
