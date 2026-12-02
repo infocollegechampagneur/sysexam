@@ -1,6 +1,7 @@
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
+import { VersionBadge } from "@/components/VersionBadge";
 import { AuthProvider, ProtectedRoute } from "@/context/AuthContext";
 import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
@@ -35,6 +36,7 @@ function App() {
         </AuthProvider>
       </BrowserRouter>
       <Toaster position="top-right" richColors />
+      <VersionBadge />
     </div>
   );
 }
