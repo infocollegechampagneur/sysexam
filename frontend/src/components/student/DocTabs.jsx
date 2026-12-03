@@ -6,7 +6,6 @@ export const DocTabs = ({ primary, extras = [], fetchExtra, selectable, height, 
   const [tab, setTab] = useState(0);
   const docs = [...(primary ? [{ id: "primary", filename: primary.filename, label: primary.label, main: true }] : []), ...extras];
   if (docs.length <= 1) return children ?? null;
-  const current = docs[Math.min(tab, docs.length - 1)];
   return (
     <div className="space-y-3" data-testid="doc-tabs">
       <div role="tablist" className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
@@ -19,7 +18,13 @@ export const DocTabs = ({ primary, extras = [], fetchExtra, selectable, height, 
           </button>
         ))}
       </div>
-      {current.main ? children : <DocumentViewer key={current.id} file={current} fetchBlob={() => fetchExtra(current.id)} height={height} selectable={selectable} />}
+      <div className="grid" data-testid="doc-tabs-panels">
+        {docs.map((d, i) => (
+          <div key={d.id} className={`[grid-area:1/1] ${i === tab ? "" : "invisible pointer-events-none"}`} aria-hidden={i !== tab} data-testid={`doc-panel-${i}`}>
+            {d.main ? children : <DocumentViewer file={d} fetchBlob={() => fetchExtra(d.id)} height={height} selectable={selectable} />}
+          </div>
+        ))}
+      </div>
     </div>
   );
 };
