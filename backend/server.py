@@ -505,7 +505,7 @@ async def login(body: LoginIn, request: Request, response: Response):
     await db.users.update_one({"id": user["id"]}, {"$set": {"last_login_at": now_iso()}})
     await db.login_log.insert_one({"user_id": user["id"], "email": email, "at": now_iso(), "ip": request.client.host if request.client else "", "ua": (request.headers.get("user-agent") or "")[:160]})
     set_auth_cookies(response, create_access_token(user["id"], email), create_refresh_token(user["id"]))
-    return public_user(user)
+    return {**public_user(user), "access_token": create_access_token(user["id"], email)}
 
 
 @api.post("/auth/change-password")

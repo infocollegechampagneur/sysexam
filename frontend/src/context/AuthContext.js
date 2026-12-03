@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, forgetToken } from "@/lib/api";
 
 const AuthContext = createContext(null);
 
@@ -14,6 +14,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     await api.post("/auth/logout").catch(() => {});
+    forgetToken();
     setUser(false);
   };
 

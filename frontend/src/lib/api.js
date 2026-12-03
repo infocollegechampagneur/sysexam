@@ -4,6 +4,15 @@ export const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export const api = axios.create({ baseURL: API, withCredentials: true });
 
+const TOKEN_KEY = "monexam_access";
+export const rememberToken = (t) => { if (t) sessionStorage.setItem(TOKEN_KEY, t); };
+export const forgetToken = () => sessionStorage.removeItem(TOKEN_KEY);
+api.interceptors.request.use((cfg) => {
+  const t = sessionStorage.getItem(TOKEN_KEY);
+  if (t && !cfg.headers.Authorization) cfg.headers.Authorization = `Bearer ${t}`;
+  return cfg;
+});
+
 let refreshing = null;
 api.interceptors.response.use(
   (r) => r,

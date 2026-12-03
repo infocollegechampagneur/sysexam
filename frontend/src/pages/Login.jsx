@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Brand } from "@/components/TeacherLayout";
 import { useAuth } from "@/context/AuthContext";
-import { api, formatErr } from "@/lib/api";
+import { api, formatErr, rememberToken } from "@/lib/api";
 
 export default function Login() {
   const { user, setUser } = useAuth();
@@ -23,6 +23,7 @@ export default function Login() {
     setLoading(true);
     try {
       const { data } = await api.post("/auth/login", f);
+      rememberToken(data.access_token);
       setUser(data);
       nav(data.must_change_password ? "/enseignant/mot-de-passe" : "/enseignant");
     } catch (err) {

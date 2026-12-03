@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Italic, Underline, Heading2, List, ListOrdered, Undo2, Redo2, SpellCheck, BookOpen, BookMarked } from "lucide-react";
@@ -18,7 +19,14 @@ const Btn = ({ onClick, active, children, label }) => (
   </button>
 );
 
+export const FONTS = ["Verdana", "Arial", "Calibri", "Tahoma", "Trebuchet MS", "Georgia", "Times New Roman", "Comic Sans MS"];
+export const SIZES = [12, 14, 16, 18, 20, 24, 28];
+const FONT_KEY = "monexam_editor_font";
+export const loadFont = () => { try { const v = JSON.parse(localStorage.getItem(FONT_KEY) || "{}"); return { family: FONTS.includes(v.family) ? v.family : "Verdana", size: SIZES.includes(v.size) ? v.size : 14 }; } catch { return { family: "Verdana", size: 14 }; } };
+
 export const RichEditor = ({ value, onChange, spellcheck = false, testId = "rich-editor", minHeight = 260, placeholder, allowPaste = false, antidote }) => {
+  const [font, setFontS] = useState(loadFont);
+  const setFont = (patch) => setFontS((f) => { const n = { ...f, ...patch }; localStorage.setItem(FONT_KEY, JSON.stringify(n)); return n; });
   const editor = useEditor({
     extensions: [StarterKit],
     content: value || "",
@@ -70,6 +78,13 @@ export const RichEditor = ({ value, onChange, spellcheck = false, testId = "rich
         <span className="mx-1 h-5 w-px bg-slate-300" />
         <Btn label="Annuler" onClick={() => c().undo().run()}><Undo2 className="h-4 w-4" /></Btn>
         <Btn label="Retablir" onClick={() => c().redo().run()}><Redo2 className="h-4 w-4" /></Btn>
+        <span className="mx-1 h-5 w-px bg-slate-300" />
+        <select value={font.family} onChange={(e) => setFont({ family: e.target.value })} title="Police" aria-label="Police" className="h-8 rounded-md border border-slate-300 bg-white px-1.5 text-xs text-slate-700" data-testid={`${testId}-font-family`}>
+          {FONTS.map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
+        </select>
+        <select value={font.size} onChange={(e) => setFont({ size: Number(e.target.value) })} title="Taille du texte" aria-label="Taille du texte" className="h-8 rounded-md border border-slate-300 bg-white px-1.5 text-xs text-slate-700" data-testid={`${testId}-font-size`}>
+          {SIZES.map((n) => <option key={n} value={n}>{n} pt</option>)}
+        </select>
         {antidote && (
           <div className="ml-auto flex items-center gap-1">
             {antidoteApiAvailable() && (
@@ -91,7 +106,7 @@ export const RichEditor = ({ value, onChange, spellcheck = false, testId = "rich
           </div>
         )}
       </div>
-      <EditorContent editor={editor} />
+      <EditorContent editor={editor} style={{ fontFamily: `"${font.family}", sans-serif`, fontSize: `${font.size}pt` }} data-testid={`${testId}-content`} />
     </div>
   );
 };

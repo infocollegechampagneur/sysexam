@@ -429,17 +429,14 @@ ipcMain.handle("machine-info", () => ({ hostname: os.hostname(), user: (os.userI
 ipcMain.handle("quit-app", () => { log("quit-app demandé après remise"); locked = false; lockTools = []; globalShortcut.unregisterAll(); stopKeyHook(); setTimeout(() => app.quit(), 200); return true; });
 
 function setupAutoUpdate() {
-  if (!app.isPackaged || config.autoUpdate === false) return;
+  if (!app.isPackaged || config.autoUpdate !== true) return log("mise à jour automatique désactivée (distribution par GPO)");
   let autoUpdater;
   try { ({ autoUpdater } = require("electron-updater")); } catch (e) { return log("electron-updater absent"); }
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.logger = { info: (m) => log(`maj: ${m}`), warn: (m) => log(`maj: ${m}`), error: (m) => log(`maj erreur: ${m}`), debug: () => {} };
-  autoUpdater.on("update-downloaded", (info) => {
-    log(`maj ${info.version} téléchargée`);
-    if (!locked) setTimeout(() => autoUpdater.quitAndInstall(true, true), 1500);
-  });
-  autoUpdater.checkForUpdates().catch((e) => log(`maj indisponible: ${e.message}`));
+  autoUpdater.on("update-downloaded", (info) => log(`maj ${info.version} téléchargée : elle sera installée à la fermeture de l'application`));
+  setTimeout(() => autoUpdater.checkForUpdates().catch((e) => log(`maj indisponible: ${e.message}`)), 15000);
 }
 
 if (!app.requestSingleInstanceLock()) {
