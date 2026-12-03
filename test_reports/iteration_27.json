@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only test of multi-document inline exam (G6FDEV 'Inline multi'). Student: tabs shown, consigne shown, Word extra editor prefilled + editable + autosaved + persisted after reload, PDF extra tab shows PdfAnnotator toolbar and accepts text zones (persisted after reload), tab switching preserves content. Teacher: 'Documents complétés par l'élève' tabs, read-only Word HTML, read-only PDF annotations, 'PDF annoté · doc2.pdf' button present and downloads. Everything works. Found one robustness bug in the annotated-PDF export, which I fixed. Also found a test-data mismatch.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "lib/pdf.js downloadAnnotatedPdf", "issue": "Text annotations without 'fs' (e.g. the API-seeded Eleve Multi annotation {type:'text',h:...}) gave size=NaN, so pdf-lib threw and the 'PDF annoté · doc2.pdf' export failed with a toast and no download. FIXED: default fs 0.018. Download verified afterwards.", "selector": "[data-testid=export-annotated-extra-0]", "priority": "MEDIUM (fixed)"}
+    ],
+    "integration_issues": [
+      {"flow": "Test data: exam 829791ca", "issue": "The exam has 3 extras: doc2.pdf (937a77f7), doc2.pdf AGAIN (508552e4), and Word 2/doc3.docx (27da6150). So the student sees 4 tabs, not the 3 in the brief, and Word 2 is doc-tab-3. Eleve Multi's extra_work stores html 'Texte Word complété' under 508552e4, which is now a PDF id. The teacher view therefore shows the docx default text ('Texte Word supplémentaire à compléter.') in the Word tab, not 'Texte Word complété'. The UI is behaving correctly; the data is inconsistent (likely a duplicate upload or a file replaced in place).", "affected_selectors": ["doc-tab-2", "doc-tab-3", "extra-doc-html-27da6150-5337-4c2e-a63c-9cf589a0f2d9"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Remove the duplicate doc2.pdf extra (508552e4) from exam 829791ca, or fix the seeding script. Re-key Eleve Multi extra_work html to 27da6150 if 'Texte Word complété' should show.",
+    "Consider whether the replace-file endpoint (same id, kind may change docx->pdf) should clear or ignore stale extra_work for that id. The UI already ignores html on PDFs, so this is low risk.",
+    "Optional: prevent uploading the same filename twice as an extra, or at least show labels to tell them apart."
+  ],
+  "critical_code_review_comments": [
+    "DocTabs keeps all panels mounted (invisible + grid-area stacking), which is good for keeping state. But the panel height is the max of all panels, so a short Word tab sits in a tall container. Cosmetic only.",
+    "Autosave indicator text is 'Sauvegardé à HH h MM min SS s' (the brief said 'Enregistré'). It works as expected."
+  ],
+  "updated_files": ["/app/frontend/src/lib/pdf.js"],
+  "success_rate": {"backend": "N/A", "frontend": "100% of requested flows (after fs fix)"},
+  "seed_data_creation": "Created student sessions TEST_Onglets and TEST_Onglets2 via UI and deleted both by id afterwards. Eleve Multi and the exam were left untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Exam G6FDEV id 829791ca: Word extra id 27da6150 (testid extra-editor-27da6150-...), PDF extra 937a77f7 at doc-tab-1. In headless mode the PDF text renders in the annotator. Use inner_text only on the visible tab, because hidden panels return empty innerText. Teacher results URL: /enseignant/examens/829791ca-911f-49fa-b962-72a13224a8ca/resultats, session cards monitoring-student-card-N."
+}

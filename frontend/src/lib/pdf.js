@@ -91,7 +91,7 @@ export async function annotatedPdfBytes(blob, annotations) {
     }
     if (a.kind === "underline") { p.drawLine({ start: { x: a.x * width, y: by }, end: { x: (a.x + a.w) * width, y: by }, thickness: 1.5, color: rgb(0.86, 0.15, 0.15) }); continue; }
     if (!a.text?.trim()) continue;
-    const size = a.fs * width;
+    const size = (a.fs || 0.018) * width;
     p.drawText(safe(a.text), { x: a.x * width + 3, y: height - a.y * height - size - 2, size, font, color: rgb(0.05, 0.2, 0.6), maxWidth: a.w * width - 6, lineHeight: size * 1.3 });
   }
   return doc.save();
