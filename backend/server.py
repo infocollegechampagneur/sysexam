@@ -432,6 +432,7 @@ def public_exam(exam: dict) -> dict:
     out["settings"] = {k: v for k, v in (exam.get("settings") or {}).items() if k != "exit_code"}
     f = exam.get("file")
     out["file"] = {"filename": f["filename"], "content_type": f["content_type"], "kind": f["kind"], "html": f.get("html")} if f else None
+    out["extra_files"] = [{"id": x["id"], "filename": x["filename"], "content_type": x["content_type"], "kind": x["kind"], "html": x.get("html")} for x in (exam.get("extra_files") or [])]
     return out
 
 
@@ -959,14 +960,17 @@ async def duplicate_exam(exam_id: str, user: dict = Depends(current_teacher)):
     code = new_code()
     while await db.exams.find_one({"code": code}):
         code = new_code()
-    exam = {k: v for k, v in src.items() if k not in ("id", "code", "teacher_id", "created_at", "paused_at", "pause_message", "file", "managers")}
+    exam = {k: v for k, v in src.items() if k not in ("id", "code", "teacher_id", "created_at", "paused_at", "pause_message", "file", "extra_files", "managers")}
     exam.update({"id": str(uuid.uuid4()), "code": code, "teacher_id": user["id"], "title": f"{src['title']} (copie)", "status": "draft", "alert_key": new_alert_key(), "relay_email": None,
-                 "windows": [], "file": None, "managers": [m for m in (src.get("managers") or []) + [src["teacher_id"]] if m != user["id"]], "created_at": now_iso()})
+                 "windows": [], "file": None, "extra_files": [], "managers": [m for m in (src.get("managers") or []) + [src["teacher_id"]] if m != user["id"]], "created_at": now_iso()})
     exam["settings"] = {**(src.get("settings") or {}), "exit_code": new_exit_code()}
+    async def clone(f):
+        data = await read_file(f)
+        fid = await files_bucket.upload_from_stream(f["filename"], data, metadata={"contentType": f["content_type"], "exam_id": exam["id"]})
+        return {**f, "id": str(uuid.uuid4()), "gridfs_id": str(fid), "uploaded_at": now_iso()}
     if src.get("file"):
-        data = await read_file(src["file"])
-        fid = await files_bucket.upload_from_stream(src["file"]["filename"], data, metadata={"contentType": src["file"]["content_type"], "exam_id": exam["id"]})
-        exam["file"] = {**src["file"], "id": str(uuid.uuid4()), "gridfs_id": str(fid), "uploaded_at": now_iso()}
+        exam["file"] = await clone(src["file"])
+        exam["extra_files"] = [await clone(x) for x in src.get("extra_files") or []]
     await db.exams.insert_one(exam)
     exam.pop("_id", None)
     return exam
@@ -989,6 +993,8 @@ async def delete_exam(exam_id: str, user: dict = Depends(current_teacher)):
     if exam["teacher_id"] != user["id"]:
         raise HTTPException(status_code=403, detail="Seul le propriétaire de l'examen peut le supprimer")
     await drop_file(exam.get("file"))
+    for x in exam.get("extra_files") or []:
+        await drop_file(x)
     await db.exams.delete_one({"id": exam_id})
     await db.sessions.delete_many({"exam_id": exam_id})
     await db.help_requests.delete_many({"exam_id": exam_id})
@@ -1015,9 +1021,10 @@ async def delete_session(session_id: str, user: dict = Depends(current_teacher))
     return {"ok": True}
 
 
-@api.post("/exams/{exam_id}/file")
-async def upload_exam_file(exam_id: str, file: UploadFile = File(...), user: dict = Depends(current_teacher)):
-    exam = await own_exam(exam_id, user)
+MAX_EXAM_FILES = 5
+
+
+async def build_file_doc(exam_id: str, file: UploadFile) -> tuple:
     name = file.filename or "document"
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in ("pdf", "docx"):
@@ -1035,11 +1042,53 @@ async def upload_exam_file(exam_id: str, file: UploadFile = File(...), user: dic
     if ext == "pdf":
         has_text = await asyncio.to_thread(pdf_has_text, data)
         file_doc["ocr"] = "none" if has_text else ("pending" if shutil.which("ocrmypdf") else "unavailable")
+    return file_doc, data
+
+
+@api.post("/exams/{exam_id}/file")
+async def upload_exam_file(exam_id: str, file: UploadFile = File(...), user: dict = Depends(current_teacher)):
+    exam = await own_exam(exam_id, user)
+    file_doc, data = await build_file_doc(exam_id, file)
     await drop_file(exam.get("file"))
     await db.exams.update_one({"id": exam_id}, {"$set": {"file": file_doc}})
     if file_doc.get("ocr") == "pending":
-        asyncio.create_task(ocr_exam_file(exam_id, file_doc["id"], data, name))
+        asyncio.create_task(ocr_exam_file(exam_id, file_doc["id"], data, file_doc["filename"]))
     return file_doc
+
+
+@api.post("/exams/{exam_id}/files")
+async def upload_extra_file(exam_id: str, file: UploadFile = File(...), user: dict = Depends(current_teacher)):
+    exam = await own_exam(exam_id, user)
+    if not exam.get("file"):
+        raise HTTPException(status_code=400, detail="Téléversez d'abord le document principal")
+    extras = exam.get("extra_files") or []
+    if len(extras) + 1 >= MAX_EXAM_FILES:
+        raise HTTPException(status_code=400, detail=f"Maximum {MAX_EXAM_FILES} documents par examen")
+    file_doc, data = await build_file_doc(exam_id, file)
+    await db.exams.update_one({"id": exam_id}, {"$push": {"extra_files": file_doc}})
+    if file_doc.get("ocr") == "pending":
+        asyncio.create_task(ocr_exam_file(exam_id, file_doc["id"], data, file_doc["filename"], extra=True))
+    return file_doc
+
+
+@api.delete("/exams/{exam_id}/files/{file_id}")
+async def remove_extra_file(exam_id: str, file_id: str, user: dict = Depends(current_teacher)):
+    exam = await own_exam(exam_id, user)
+    target = next((f for f in exam.get("extra_files") or [] if f["id"] == file_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Document introuvable")
+    await drop_file(target)
+    await db.exams.update_one({"id": exam_id}, {"$pull": {"extra_files": {"id": file_id}}})
+    return {"ok": True}
+
+
+@api.get("/exams/{exam_id}/files/{file_id}")
+async def teacher_download_extra(exam_id: str, file_id: str, user: dict = Depends(current_teacher)):
+    exam = await own_exam(exam_id, user)
+    target = next((f for f in exam.get("extra_files") or [] if f["id"] == file_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Document introuvable")
+    return Response(content=await read_file(target), media_type=target["content_type"])
 
 
 def pdf_has_text(data: bytes) -> bool:
@@ -1059,15 +1108,20 @@ def run_ocr(data: bytes) -> bytes:
         return dst.read_bytes()
 
 
-async def ocr_exam_file(exam_id: str, file_id: str, data: bytes, name: str):
+async def ocr_exam_file(exam_id: str, file_id: str, data: bytes, name: str, extra: bool = False):
+    where = {"id": exam_id, "extra_files.id": file_id} if extra else {"id": exam_id, "file.id": file_id}
+    prefix = "extra_files.$" if extra else "file"
     try:
         out = await asyncio.to_thread(run_ocr, data)
-        exam = await db.exams.find_one({"id": exam_id}, {"_id": 0, "file": 1})
-        if not exam or not exam.get("file") or exam["file"].get("id") != file_id:
+        exam = await db.exams.find_one(where, {"_id": 0, "file": 1, "extra_files": 1})
+        if not exam:
+            return
+        current = next((f for f in exam.get("extra_files") or [] if f["id"] == file_id), None) if extra else exam.get("file")
+        if not current:
             return
         fid = await files_bucket.upload_from_stream(name, out, metadata={"contentType": "application/pdf", "exam_id": exam_id, "ocr": True})
-        old_gid = exam["file"]["gridfs_id"]
-        await db.exams.update_one({"id": exam_id, "file.id": file_id}, {"$set": {"file.gridfs_id": str(fid), "file.size": len(out), "file.ocr": "done", "file.ocr_at": now_iso()}})
+        old_gid = current["gridfs_id"]
+        await db.exams.update_one(where, {"$set": {f"{prefix}.gridfs_id": str(fid), f"{prefix}.size": len(out), f"{prefix}.ocr": "done", f"{prefix}.ocr_at": now_iso()}})
         try:
             await files_bucket.delete(ObjectId(old_gid))
         except Exception:
@@ -1075,20 +1129,24 @@ async def ocr_exam_file(exam_id: str, file_id: str, data: bytes, name: str):
         logger.info("OCR terminé pour l'examen %s (%s)", exam_id, name)
     except Exception as e:
         logger.error("OCR échoué pour %s : %s", exam_id, type(e).__name__)
-        await db.exams.update_one({"id": exam_id, "file.id": file_id}, {"$set": {"file.ocr": "failed"}})
+        await db.exams.update_one(where, {"$set": {f"{prefix}.ocr": "failed"}})
 
 
 @api.post("/exams/{exam_id}/file/ocr")
-async def retry_ocr(exam_id: str, user: dict = Depends(current_teacher)):
+async def retry_ocr(exam_id: str, user: dict = Depends(current_teacher), file_id: Optional[str] = None):
     exam = await own_exam(exam_id, user)
-    f = exam.get("file")
+    extra = bool(file_id)
+    f = next((x for x in exam.get("extra_files") or [] if x["id"] == file_id), None) if extra else exam.get("file")
     if not f or f.get("kind") != "pdf":
         raise HTTPException(status_code=400, detail="Aucun PDF à traiter")
     if not shutil.which("ocrmypdf"):
         raise HTTPException(status_code=503, detail="La reconnaissance de texte n'est pas installée sur ce serveur")
     data = await read_file(f)
-    await db.exams.update_one({"id": exam_id}, {"$set": {"file.ocr": "pending"}})
-    asyncio.create_task(ocr_exam_file(exam_id, f["id"], data, f["filename"]))
+    if extra:
+        await db.exams.update_one({"id": exam_id, "extra_files.id": file_id}, {"$set": {"extra_files.$.ocr": "pending"}})
+    else:
+        await db.exams.update_one({"id": exam_id}, {"$set": {"file.ocr": "pending"}})
+    asyncio.create_task(ocr_exam_file(exam_id, f["id"], data, f["filename"], extra=extra))
     return {"ok": True}
 
 
@@ -1795,6 +1853,15 @@ async def student_file(s: dict = Depends(current_session)):
     if not exam.get("file"):
         raise HTTPException(status_code=404, detail="Aucun fichier")
     return Response(content=await read_file(exam["file"]), media_type=exam["file"]["content_type"])
+
+
+@api.get("/student/files/{file_id}")
+async def student_extra_file(file_id: str, s: dict = Depends(current_session)):
+    exam = await db.exams.find_one({"id": s["exam_id"]}, {"_id": 0, "extra_files": 1})
+    target = next((f for f in (exam or {}).get("extra_files") or [] if f["id"] == file_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Document introuvable")
+    return Response(content=await read_file(target), media_type=target["content_type"])
 
 
 @api.get("/")

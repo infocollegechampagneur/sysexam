@@ -16,6 +16,7 @@ import { TeacherLayout } from "@/components/TeacherLayout";
 import { QuestionEditor } from "@/components/QuestionEditor";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { FilePanel } from "@/components/FilePanel";
+import { ExtraFilesPanel } from "@/components/ExtraFilesPanel";
 import { api, formatErr } from "@/lib/api";
 import { EXAM_TYPES, STATUS_LABELS } from "@/lib/tools";
 
@@ -68,7 +69,7 @@ export default function ExamBuilder() {
     if (!id) return;
     api.get(`/exams/${id}`).then(({ data }) => {
       setForm(Object.fromEntries(FIELDS.map((k) => [k, data[k] ?? EMPTY[k]])));
-      setMeta({ id: data.id, code: data.code, file: data.file, alert_key: data.alert_key });
+      setMeta({ id: data.id, code: data.code, file: data.file, extra_files: data.extra_files || [], alert_key: data.alert_key });
     }).catch((e) => toast.error(formatErr(e)));
   }, [id]);
 
@@ -186,6 +187,7 @@ export default function ExamBuilder() {
           <div>
             <h3 className="mb-3 font-display text-lg font-semibold text-slate-900">Document de l'examen {form.exam_type !== "document" && <span className="text-sm font-normal text-slate-500">(facultatif)</span>}</h3>
             <FilePanel examId={meta.id} file={meta.file} ensureSaved={() => save(true)} onFile={(f) => setMeta((m) => ({ ...m, file: f }))} />
+            <ExtraFilesPanel examId={meta.id} hasPrimary={!!meta.file} files={meta.extra_files || []} onChange={(list) => setMeta((m) => ({ ...m, extra_files: list }))} />
           </div>
           {showQuestions && (
             <div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, FileText } from "lucide-react";
 
-export const DocumentViewer = ({ file, fetchBlob, height = "70vh" }) => {
+export const DocumentViewer = ({ file, fetchBlob, height = "70vh", selectable = false }) => {
   const [url, setUrl] = useState(null);
   const [error, setError] = useState(false);
 
@@ -30,7 +30,7 @@ export const DocumentViewer = ({ file, fetchBlob, height = "70vh" }) => {
           <div className="grid place-items-center p-10"><Loader2 className="h-5 w-5 animate-spin text-blue-900" /></div>
         )
       ) : (
-        <div className="doc-html select-none overflow-y-auto p-6" style={{ maxHeight: height }} data-testid="document-docx-html"
+        <div className={`doc-html overflow-y-auto p-6 ${selectable ? "select-text" : "select-none"}`} style={{ maxHeight: height }} data-testid="document-docx-html"
           dangerouslySetInnerHTML={{ __html: file.html || "<p>Document vide.</p>" }} />
       )}
     </div>

@@ -12,16 +12,17 @@ const LABEL = {
   unavailable: ["warn", AlertTriangle, "PDF numérisé (image) : la reconnaissance de texte n'est pas installée sur ce serveur. Exportez le PDF depuis Word pour qu'il soit lisible."],
 };
 
-export const OcrStatus = ({ examId, file, onFile }) => {
+export const OcrStatus = ({ examId, file, onFile, extra = false }) => {
   const st = file?.kind === "pdf" ? file.ocr : null;
   useEffect(() => {
     if (st !== "pending") return;
-    const iv = setInterval(() => api.get(`/exams/${examId}`).then((r) => { if (r.data.file?.ocr !== "pending") { onFile(r.data.file); if (r.data.file?.ocr === "done") toast.success("Texte du PDF reconnu : il est maintenant lisible par WordQ / Lexibar"); } }).catch(() => {}), 4000);
+    const pick = (data) => (extra ? (data.extra_files || []).find((x) => x.id === file.id) : data.file);
+    const iv = setInterval(() => api.get(`/exams/${examId}`).then((r) => { const f = pick(r.data); if (f && f.ocr !== "pending") { onFile(f); if (f.ocr === "done") toast.success(`Texte reconnu (${f.filename}) : lisible par WordQ / Lexibar`); } }).catch(() => {}), 4000);
     return () => clearInterval(iv);
-  }, [st, examId, onFile]);
+  }, [st, examId, onFile, extra, file?.id]);
   if (!st) return null;
   const [tone, Icon, text] = LABEL[st] || LABEL.none;
-  const retry = async () => { try { await api.post(`/exams/${examId}/file/ocr`); onFile({ ...file, ocr: "pending" }); } catch (e) { toast.error(formatErr(e)); } };
+  const retry = async () => { try { await api.post(`/exams/${examId}/file/ocr`, null, extra ? { params: { file_id: file.id } } : undefined); onFile({ ...file, ocr: "pending" }); } catch (e) { toast.error(formatErr(e)); } };
   return (
     <div className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs ${tone === "ok" ? "bg-emerald-50 text-emerald-800" : tone === "wait" ? "bg-blue-50 text-blue-800" : "bg-amber-50 text-amber-800"}`} data-testid={`ocr-status-${st}`}>
       <ScanText className="h-4 w-4 shrink-0" />

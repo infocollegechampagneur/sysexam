@@ -174,6 +174,7 @@ export default function StudentExam() {
 
   const onExpire = useCallback(() => { toast.info("Temps écoulé : remise automatique"); submit(); }, [submit]);
   const fetchBlob = useCallback(() => sapi.get("/student/file", { responseType: "blob" }).then((r) => r.data), [sapi]);
+  const fetchExtraBlob = useCallback((id) => sapi.get(`/student/files/${id}`, { responseType: "blob" }).then((r) => r.data), [sapi]);
 
   if (!token && phase !== "submitted") return <Navigate to="/" replace />;
   if (data === false) return <Navigate to="/" replace />;
@@ -191,7 +192,7 @@ export default function StudentExam() {
         onTool={openTool} onSubmit={submit} submitting={submitting} onExpire={onExpire} paused={paused} sapi={sapi} helpPending={helpPending} onHelpChange={setHelpPending}
         unanswered={exam.questions.filter((q) => { const v = answers[q.id]; return Array.isArray(v) ? v.length === 0 : String(v ?? "").trim() === "" || v === "<p></p>"; }).length} essayWords={exam.exam_type !== "form" ? wordCount(essay) : null} />
       {!needFs && status !== "locked" && (
-        <ExamBody exam={exam} answers={answers} setAnswer={setAnswer} essay={essay} setEssay={setEssayV} fetchBlob={fetchBlob} annotations={annotations} setAnnotations={setAnnotations} desktopTools={desktopTools} onEvent={onEvent} />
+        <ExamBody exam={exam} answers={answers} setAnswer={setAnswer} essay={essay} setEssay={setEssayV} fetchBlob={fetchBlob} fetchExtraBlob={fetchExtraBlob} annotations={annotations} setAnnotations={setAnnotations} desktopTools={desktopTools} onEvent={onEvent} />
       )}
       {paused && status === "in_progress" && <PausedOverlay message={pauseMsg} />}
       {status === "locked" && <LockedOverlay violations={violations} byTeacher={lockedBy === "teacher"} onEmergency={window.monExam?.isDesktop ? () => setExitOpen(true) : null} />}

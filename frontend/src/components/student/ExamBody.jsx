@@ -3,6 +3,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RichEditor } from "@/components/RichEditor";
 import { DocumentViewer } from "@/components/DocumentViewer";
+import { DocTabs } from "@/components/student/DocTabs";
 import { PdfAnnotator } from "@/components/PdfAnnotator";
 import { wordCount } from "@/lib/tools";
 
@@ -45,7 +46,7 @@ const QuestionBlock = ({ q, i, value, onChange, spellcheck, allowPaste, antidote
   </div>
 );
 
-export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob, annotations, setAnnotations, desktopTools, onEvent }) => {
+export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob, fetchExtraBlob, annotations, setAnnotations, desktopTools, onEvent }) => {
   const sc = exam.settings.browser_spellcheck;
   const tools = exam.settings.allowed_tools || [];
   const allowPaste = tools.some((t) => ["antidote", "wordq", "lexibar"].includes(t));
@@ -58,13 +59,17 @@ export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob,
   const inline = exam.exam_type === "document" && exam.doc_answer_mode === "inline" && !!exam.file;
   const inlinePdf = inline && exam.file.kind === "pdf";
   const hasEssay = exam.exam_type !== "form" && !inlinePdf;
-  const hasDoc = !!exam.file && !inline;
+  const extras = exam.extra_files || [];
+  const hasDoc = (!!exam.file && !inline) || (!exam.file && extras.length > 0);
   const split = hasDoc && exam.exam_type === "document";
+  const docHeight = split ? "calc(100vh - 190px)" : "60vh";
+  const tabs = (children, height) => <DocTabs primary={exam.file} extras={extras} fetchExtra={fetchExtraBlob} selectable={allowPaste} height={height}>{children}</DocTabs>;
   return (
     <div className={`mx-auto px-4 py-8 ${split || inlinePdf ? "max-w-[1600px]" : "max-w-4xl"}`}>
-      {inlinePdf && <div className="mb-6"><PdfAnnotator fetchBlob={fetchBlob} annotations={annotations} onChange={setAnnotations} readAloud={exam.settings.pdf_read_aloud !== false} /></div>}
+      {inlinePdf && exam.writing_prompt && <p className="mx-auto mb-4 max-w-4xl whitespace-pre-wrap rounded-xl border border-blue-200 bg-blue-50 p-4 font-medium text-slate-900" data-testid="exam-writing-prompt">{exam.writing_prompt}</p>}
+      {inlinePdf && <div className="mb-6">{tabs(<PdfAnnotator fetchBlob={fetchBlob} annotations={annotations} onChange={setAnnotations} readAloud={exam.settings.pdf_read_aloud !== false} />, "75vh")}</div>}
       <div className={split ? "grid gap-6 lg:grid-cols-2" : "mx-auto max-w-4xl space-y-6"}>
-        {hasDoc && <div className={split ? "lg:sticky lg:top-24 lg:self-start" : ""}><DocumentViewer file={exam.file} fetchBlob={fetchBlob} height={split ? "calc(100vh - 140px)" : "60vh"} /></div>}
+        {hasDoc && <div className={split ? "lg:sticky lg:top-24 lg:self-start" : ""}>{tabs(exam.file ? <DocumentViewer file={exam.file} fetchBlob={fetchBlob} height={docHeight} selectable={allowPaste} /> : null, docHeight)}</div>}
         <div className="space-y-6">
           {exam.questions.map((q, i) => (
             <QuestionBlock key={q.id} q={q} i={i} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} spellcheck={sc} allowPaste={allowPaste} antidote={antidote} />
