@@ -258,7 +258,7 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
   return (
     <div className="overflow-clip rounded-xl border border-slate-200 bg-slate-100" data-testid="pdf-annotator">
       {!readOnly && (
-        <div className="sticky top-16 z-30 flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white/95 px-4 py-2 shadow-sm backdrop-blur" data-testid="annotator-toolbar">
+        <div className="sticky z-20 flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white/95 px-4 py-2 shadow-sm backdrop-blur" style={{ top: "calc(65px + var(--doc-tabs-h, 0px))" }} data-testid="annotator-toolbar">
           {hasText && (
             <>
               <Button size="sm" variant={mode === null ? "default" : "outline"} onClick={() => setMode(null)} className={mode === null ? "bg-blue-900 text-white hover:bg-blue-800" : ""} title="Glissez la souris sur le texte pour le sélectionner" data-testid="annotator-select-btn">

@@ -27,8 +27,8 @@ export const DocTabs = ({ primary, extras = [], fetchExtra, selectable, height, 
   if (docs.length <= 1 && primary) return children ?? null;
   if (!docs.length) return null;
   return (
-    <div className="space-y-3" data-testid="doc-tabs">
-      {docs.length > 1 && <div role="tablist" className="sticky top-[69px] z-30 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100/95 p-1 shadow-sm backdrop-blur" data-testid="doc-tablist">
+    <div className="space-y-3" style={{ "--doc-tabs-h": docs.length > 1 ? "58px" : "0px" }} data-testid="doc-tabs">
+      {docs.length > 1 && <div role="tablist" className="sticky top-[65px] z-30 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100/95 p-1 shadow-sm backdrop-blur" data-testid="doc-tablist">
         {docs.map((d, i) => (
           <button key={d.id} role="tab" type="button" aria-selected={i === tab} onClick={() => setTab(i)} data-testid={`doc-tab-${i}`}
             className={`flex min-w-0 max-w-[260px] flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${i === tab ? "bg-white font-semibold text-blue-900 shadow-sm" : "text-slate-600 hover:bg-white/60"}`}>
