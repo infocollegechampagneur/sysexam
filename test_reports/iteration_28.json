@@ -1,0 +1,27 @@
+{
+  "summary": "Tested both requested fixes. (2) RichEditor font controls on HIS301 (redaction) as student TEST_Police at 1920px. Defaults are Verdana / 14 (computed 18.67px). Switching to Georgia / 20 gives a content style of 'font-family: Georgia, sans-serif; font-size: 20pt' and a ProseMirror computed fontSize of 26.6667px. The choice survives a reload (localStorage). The toggle-wide-btn label switches 'Agrandir la zone' <-> 'Réduire la zone' and exam-essay-block width goes 864px -> 1500px -> 864px. The wide state survives a reload. (3) Bearer fallback: login returns access_token. /auth/me and /exams return 200 with only the Bearer header; missing or bad token gives 401; the httpOnly cookie is still set. UI test with cookies cleared right after login: /enseignant loads 'Mes examens', all API requests send 'Authorization: Bearer' with no cookie, all return 200, /enseignant/classes works. Logout clears the sessionStorage token and /enseignant then redirects to /connexion.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "RichEditor", "issues": ["The fallback is always sans-serif, even for serif fonts (Georgia, Times New Roman). On machines without those fonts the text falls back to a sans font. Use the 'serif' fallback for serif fonts."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter28_bearer_auth.py", "/app/test_reports/pytest/iter28.xml"],
+  "action_items": [
+    "Optional: use the serif fallback for Georgia and Times New Roman in RichEditor.",
+    "Optional: in auth.extract_token, try the Bearer header when the cookie token is invalid or expired. Today the cookie always wins, so a stale cookie hides a valid Bearer token."
+  ],
+  "critical_code_review_comments": [
+    "With cookies blocked, /auth/refresh cannot work: the refresh token is cookie-only and login does not return it. After the 12h access token expires, the teacher is sent back to /connexion. This is acceptable but should be documented.",
+    "The token is in sessionStorage, which is per tab. With cookies blocked, teacher links opened in a new tab or window will not be authenticated.",
+    "Font and size are display preferences only: they are not saved with the answer, and the teacher view uses its own styling. This is fine if intended."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter28_bearer_auth.py"],
+  "success_rate": {"backend": "100% (5/5)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "Created student session TEST_Police on HIS301, then deleted it by id (bcc60c35...). No other data was changed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "HIS301 is the seeded open redaction exam; join on '/' with student-join-code-input and student-name-input, then start-exam-btn. The teacher dashboard route is /enseignant (not /tableau-de-bord). Stripping Set-Cookie with page.route + route.fulfill did NOT stop the cookies being set; use context.clear_cookies() after login instead. The sessionStorage key is monexam_access and the localStorage keys are monexam_editor_font and monexam_wide. Note for testing: headless Linux may not have Georgia installed, so check computed styles rather than how the text looks."
+}
