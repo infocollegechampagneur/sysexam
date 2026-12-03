@@ -12,7 +12,8 @@ export const DocumentViewer = ({ file, fetchBlob, height = "70vh", selectable = 
       .then((blob) => { objectUrl = URL.createObjectURL(blob); setUrl(objectUrl); })
       .catch(() => setError(true));
     return () => objectUrl && URL.revokeObjectURL(objectUrl);
-  }, [file, fetchBlob]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file?.id, file?.filename, file?.kind, fetchBlob]);
 
   if (!file) return null;
   return (

@@ -1,6 +1,11 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { FileText } from "lucide-react";
 import { DocumentViewer } from "@/components/DocumentViewer";
+
+const ExtraDoc = ({ doc, fetchExtra, height, selectable }) => {
+  const fetchBlob = useCallback(() => fetchExtra(doc.id), [fetchExtra, doc.id]);
+  return <DocumentViewer file={doc} fetchBlob={fetchBlob} height={height} selectable={selectable} />;
+};
 
 export const DocTabs = ({ primary, extras = [], fetchExtra, selectable, height, children }) => {
   const [tab, setTab] = useState(0);
@@ -21,7 +26,7 @@ export const DocTabs = ({ primary, extras = [], fetchExtra, selectable, height, 
       <div className="grid" data-testid="doc-tabs-panels">
         {docs.map((d, i) => (
           <div key={d.id} className={`[grid-area:1/1] ${i === tab ? "" : "invisible pointer-events-none"}`} aria-hidden={i !== tab} data-testid={`doc-panel-${i}`}>
-            {d.main ? children : <DocumentViewer file={d} fetchBlob={() => fetchExtra(d.id)} height={height} selectable={selectable} />}
+            {d.main ? children : <ExtraDoc doc={d} fetchExtra={fetchExtra} height={height} selectable={selectable} />}
           </div>
         ))}
       </div>
