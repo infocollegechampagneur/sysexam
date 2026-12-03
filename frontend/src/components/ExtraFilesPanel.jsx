@@ -3,6 +3,7 @@ import { FilePlus2, Loader2, Trash2, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { OcrStatus } from "@/components/OcrStatus";
+import { TabLabelInput } from "@/components/TabLabelInput";
 import { api, formatErr } from "@/lib/api";
 
 export const MAX_EXAM_FILES = 5;
@@ -57,6 +58,7 @@ export const ExtraFilesPanel = ({ examId, hasPrimary, files = [], onChange }) =>
                 <Button variant="ghost" size="sm" className="text-rose-600" onClick={() => remove(f.id)} data-testid={`extra-file-${i}-remove`}><Trash2 className="h-4 w-4" /></Button>
               </div>
               <OcrStatus examId={examId} file={f} onFile={update} extra />
+              <TabLabelInput examId={examId} fileId={f.id} file={f} onSaved={update} testId={`extra-file-${i}-label-input`} />
             </li>
           ))}
         </ul>

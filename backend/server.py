@@ -431,8 +431,8 @@ def public_exam(exam: dict) -> dict:
     out["questions"] = [{**{k: v for k, v in q.items() if k not in ("correct", "expected")}, "multi": len(q.get("correct") or []) > 1} for q in (exam.get("questions") or [])]
     out["settings"] = {k: v for k, v in (exam.get("settings") or {}).items() if k != "exit_code"}
     f = exam.get("file")
-    out["file"] = {"filename": f["filename"], "content_type": f["content_type"], "kind": f["kind"], "html": f.get("html")} if f else None
-    out["extra_files"] = [{"id": x["id"], "filename": x["filename"], "content_type": x["content_type"], "kind": x["kind"], "html": x.get("html")} for x in (exam.get("extra_files") or [])]
+    out["file"] = {"filename": f["filename"], "content_type": f["content_type"], "kind": f["kind"], "html": f.get("html"), "label": f.get("label") or ""} if f else None
+    out["extra_files"] = [{"id": x["id"], "filename": x["filename"], "content_type": x["content_type"], "kind": x["kind"], "html": x.get("html"), "label": x.get("label") or ""} for x in (exam.get("extra_files") or [])]
     return out
 
 
@@ -1069,6 +1069,25 @@ async def upload_extra_file(exam_id: str, file: UploadFile = File(...), user: di
     if file_doc.get("ocr") == "pending":
         asyncio.create_task(ocr_exam_file(exam_id, file_doc["id"], data, file_doc["filename"], extra=True))
     return file_doc
+
+
+class FileLabelIn(BaseModel):
+    label: str = ""
+
+
+@api.patch("/exams/{exam_id}/files/{file_id}")
+async def rename_exam_file(exam_id: str, file_id: str, body: FileLabelIn, user: dict = Depends(current_teacher)):
+    exam = await own_exam(exam_id, user)
+    label = body.label.strip()[:40]
+    if file_id == "primary":
+        if not exam.get("file"):
+            raise HTTPException(status_code=404, detail="Aucun document principal")
+        await db.exams.update_one({"id": exam_id}, {"$set": {"file.label": label}})
+    else:
+        if not any(f["id"] == file_id for f in exam.get("extra_files") or []):
+            raise HTTPException(status_code=404, detail="Document introuvable")
+        await db.exams.update_one({"id": exam_id, "extra_files.id": file_id}, {"$set": {"extra_files.$.label": label}})
+    return {"ok": True, "label": label}
 
 
 @api.delete("/exams/{exam_id}/files/{file_id}")

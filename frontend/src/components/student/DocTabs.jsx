@@ -4,7 +4,7 @@ import { DocumentViewer } from "@/components/DocumentViewer";
 
 export const DocTabs = ({ primary, extras = [], fetchExtra, selectable, height, children }) => {
   const [tab, setTab] = useState(0);
-  const docs = [...(primary ? [{ id: "primary", filename: primary.filename, main: true }] : []), ...extras];
+  const docs = [...(primary ? [{ id: "primary", filename: primary.filename, label: primary.label, main: true }] : []), ...extras];
   if (docs.length <= 1) return children ?? null;
   const current = docs[Math.min(tab, docs.length - 1)];
   return (
@@ -15,7 +15,7 @@ export const DocTabs = ({ primary, extras = [], fetchExtra, selectable, height, 
             className={`flex min-w-0 max-w-[260px] flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${i === tab ? "bg-white font-semibold text-blue-900 shadow-sm" : "text-slate-600 hover:bg-white/60"}`}>
             <span className="grid h-5 w-5 shrink-0 place-items-center rounded bg-blue-900/10 font-mono text-[11px] font-bold text-blue-900">{i + 1}</span>
             <FileText className="h-4 w-4 shrink-0 opacity-70" />
-            <span className="truncate" title={d.filename}>{d.filename}</span>
+            <span className="truncate" title={d.filename}>{d.label || d.filename}</span>
           </button>
         ))}
       </div>

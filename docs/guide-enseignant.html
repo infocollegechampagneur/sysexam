@@ -106,7 +106,7 @@
 <h3>Mon profil (icône en haut à droite)</h3>
 <ul>
   <li><strong>Nom affiché</strong> : c'est le nom que voient les élèves (« Enseignant : … ») quand l'examen est lié à une liste de classe.</li>
-  <li><strong>Alertes d'aide dans Teams / par courriel</strong> : collez l'adresse courriel de votre canal Teams (voir section 10) et cochez si vous voulez aussi recevoir l'alerte à votre courriel. Le bouton <span class="btn">Envoyer un test</span> vérifie que tout fonctionne.</li>
+  <li><strong>Alertes d'aide</strong> : cochez « Recevoir aussi l'alerte à mon courriel » et, au besoin, l'adresse d'un canal Teams personnel. L'adresse du canal Teams <em>par examen</em> se règle dans l'examen lui-même (voir section 10). Le bouton <span class="btn">Envoyer un test</span> vérifie que tout fonctionne.</li>
   <li><strong>Sonnerie des alertes d'aide</strong> : téléversez votre propre son (MP3, WAV ou OGG, 2 Mo max) ou gardez celle de l'école. <span class="btn">Écouter</span> la fait jouer.</li>
 </ul>
 
@@ -154,6 +154,9 @@
   <li><strong>Réponse dans le document</strong> (PDF seulement) : l'élève écrit directement sur les pages du PDF ; vous récupérez ensuite un « PDF annoté ».</li>
 </ul>
 <div class="tip"><b>Lecture à voix haute et marques précises sur les PDF</b> Deux boutons en tête de la barre d'outils : <span class="btn">Sélectionner</span> (actif par défaut : l'élève glisse la souris sur le texte, qui se surligne en bleu au passage) et <span class="btn">Lire</span>, qui lit la sélection avec la voix française de Windows — sans logiciel supplémentaire ; <span class="btn">Arrêter</span> interrompt la lecture. Le bouton « Lire » est <strong>optionnel</strong> : Réglages → « Bouton « Lire » dans les PDF » (activé par défaut) ; décochez-le pour les examens où la lecture à voix haute n'est pas permise. Les élèves équipés de WordQ ou Lexibar peuvent aussi faire lire la même sélection par leur outil habituel. Texte sélectionné, un clic sur <span class="btn">Surligner</span> ou <span class="btn">Souligner</span> pose la marque exactement sur les mots choisis (une marque par ligne). <strong>PDF numérisés</strong> : au téléversement, l'application détecte l'absence de texte et lance une <strong>reconnaissance automatique (OCR, français + anglais)</strong> en arrière-plan (10 s à 2 min) ; un message sous la zone de téléversement indique « en cours » puis « texte reconnu ». Pour une qualité optimale, préférez tout de même un PDF exporté depuis Word.</div>
+<h3>Jusqu'à 5 documents : les onglets</h3>
+<p>Sous le document principal, la section <strong>Documents supplémentaires (n/5)</strong> permet d'ajouter jusqu'à quatre autres PDF ou Word (textes à lire, images, grilles, lexique…). L'élève voit alors une <strong>rangée d'onglets numérotés</strong> au-dessus du document et passe de l'un à l'autre d'un clic ; l'onglet 1 est toujours le document principal (c'est lui qui porte le mode de réponse « dans le document » s'il est choisi). Chaque document a sa propre reconnaissance de texte (OCR) et, si WordQ, Lexibar ou Antidote est permis, son texte est <strong>sélectionnable, lisible par l'outil et copiable</strong> vers la zone de réponse.</p>
+<div class="tip"><b>Titre de l'onglet</b> Sous chaque document, le champ <em>Titre de l'onglet</em> remplace le nom du fichier par un titre court (ex. « Texte 1 », « Carte », « Grille »). Laissez-le vide pour afficher le nom du fichier. La <strong>consigne de la zone de réponse</strong> est affichée à l'élève dans tous les modes, y compris « écrire directement dans le PDF » (bandeau bleu au-dessus du document).</div>
 <div class="warn"><b>Enregistrez souvent</b> Le bouton <span class="btn">Enregistrer</span> en haut à droite sauvegarde l'examen. Le code de l'examen est attribué à la première sauvegarde.</div>
 
 <h2>6. Créer un examen — étape 3 : outils et sécurité</h2>
@@ -231,18 +234,17 @@
 <p>Quand un élève clique <span class="btn amber">J'ai besoin d'aide</span> (avec un motif facultatif : problème technique, question sur une consigne…), vous êtes averti·e de trois façons :</p>
 <ul>
   <li><strong>Dans le logiciel</strong> : la <strong>cloche</strong> en haut à droite affiche un compteur rouge, une notification apparaît, la <strong>sonnerie</strong> joue et l'onglet du navigateur clignote « 🙋 (1) … ». Dans la page Suivi, un bandeau jaune liste les demandes.</li>
-  <li><strong>Dans Teams</strong> : si vous avez enregistré l'adresse courriel de votre canal Teams dans votre profil, un message arrive dans le canal.</li>
+  <li><strong>Dans Teams</strong> : si l'examen porte l'<strong>adresse courriel d'un canal Teams</strong> (onglet Général de l'examen → « Alertes Teams de cet examen »), un message est publié <strong>une seule fois</strong> dans ce canal : tous les membres de l'équipe le voient (gestionnaires, surveillants), rien pour les autres examens. Vous pouvez aussi mettre l'adresse d'un canal personnel dans votre profil.</li>
   <li><strong>Par courriel</strong> : si vous avez coché l'option dans votre profil.</li>
 </ul>
 <p>Cliquez <span class="btn green">Pris en charge</span> quand vous allez voir l'élève : la demande disparaît pour tous les destinataires et l'élève voit « Votre enseignant·e a pris votre demande en charge ». L'élève peut aussi annuler sa demande.</p>
 <h3>Obtenir l'adresse courriel d'un canal Teams</h3>
 <ol class="steps">
-  <li>Dans Teams, ouvrez le canal voulu (ex. « Surveillance examens »).</li>
-  <li>Cliquez sur <strong>⋯</strong> à côté du nom du canal → <strong>Obtenir l'adresse de courrier électronique</strong>.</li>
-  <li>Cliquez <strong>Copier</strong> : l'adresse ressemble à <span class="key">nomducanal.xxxxx@amer.teams.ms</span>.</li>
-  <li>Collez-la dans votre profil → <span class="btn">Enregistrer</span> → <span class="btn">Envoyer un test</span>.</li>
+  <li>Dans Teams, créez ou ouvrez l'équipe de surveillance de l'examen et choisissez un canal <strong>standard</strong> (les canaux privés et partagés n'ont pas d'adresse courriel ; l'équipe elle-même peut être privée).</li>
+  <li>Cliquez sur <strong>⋯</strong> à côté du nom du canal → <strong>Obtenir l'adresse e-mail</strong> → <strong>Copier</strong> : l'adresse ressemble à <span class="key">nomducanal.xxxxx@ca.teams.ms</span>.</li>
+  <li>Dans l'examen → onglet Général → <em>Adresse courriel du canal Teams de cet examen</em> → coller → <span class="btn">Enregistrer</span> → <span class="btn">Tester</span>. Le message apparaît dans le canal en moins d'une minute.</li>
 </ol>
-<div class="warn"><b>Option absente dans Teams ?</b> L'administrateur Microsoft 365 doit activer « Les utilisateurs peuvent envoyer des courriels à une adresse de canal » dans le centre d'administration Teams.</div>
+<div class="warn"><b>Le test n'apparaît pas ?</b> Teams n'accepte les courriels que des <strong>membres de l'équipe</strong> (réglage par défaut). Le serveur envoie depuis le compte <span class="key">adminexamen@…</span> : demandez au responsable informatique d'<strong>ajouter ce compte comme membre de l'équipe</strong> (solution permanente), ou, si vous êtes propriétaire de l'équipe, ouvrez <em>Obtenir l'adresse e-mail → Paramètres avancés</em> et choisissez « Tout le monde peut envoyer des e-mails à cette adresse ». Le choix « Paramètres avancés » n'est visible que pour les propriétaires.</div>
 
 <h2>11. Corriger, noter et exporter</h2>
 <ol class="steps">
