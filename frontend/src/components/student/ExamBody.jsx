@@ -46,7 +46,7 @@ const QuestionBlock = ({ q, i, value, onChange, spellcheck, allowPaste, antidote
   </div>
 );
 
-export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob, fetchExtraBlob, annotations, setAnnotations, desktopTools, onEvent }) => {
+export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob, fetchExtraBlob, annotations, setAnnotations, extraWork = {}, setExtraWork, desktopTools, onEvent }) => {
   const sc = exam.settings.browser_spellcheck;
   const tools = exam.settings.allowed_tools || [];
   const allowPaste = tools.some((t) => ["antidote", "wordq", "lexibar"].includes(t));
@@ -63,7 +63,14 @@ export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob,
   const hasDoc = (!!exam.file && !inline) || (!exam.file && extras.length > 0);
   const split = hasDoc && exam.exam_type === "document";
   const docHeight = split ? "calc(100vh - 190px)" : "60vh";
-  const tabs = (children, height) => <DocTabs primary={exam.file} extras={extras} fetchExtra={fetchExtraBlob} selectable={allowPaste} height={height}>{children}</DocTabs>;
+  const tabs = (children, height) => <DocTabs primary={exam.file} extras={extras} fetchExtra={fetchExtraBlob} selectable={allowPaste} height={height} editable={inline} extraWork={extraWork} onWork={setExtraWork} readAloud={exam.settings.pdf_read_aloud !== false} editorProps={{ spellcheck: sc, allowPaste, antidote }}>{children}</DocTabs>;
+  const essayBlock = hasEssay && (
+    <div className="rounded-xl border border-slate-200 bg-white p-6" data-testid="exam-essay-block">
+      {exam.writing_prompt && <p className="mb-4 whitespace-pre-wrap font-medium text-slate-900">{exam.writing_prompt}</p>}
+      <RichEditor value={essay} onChange={setEssay} spellcheck={sc} allowPaste={allowPaste} antidote={antidote} minHeight={exam.exam_type === "redaction" || inline ? 480 : 300} testId="exam-rich-editor" />
+      <p className="mt-2 text-right text-xs text-slate-500" data-testid="essay-word-count">{wordCount(essay)} mots</p>
+    </div>
+  );
   return (
     <div className={`mx-auto px-4 py-8 ${split || inlinePdf ? "max-w-[1600px]" : "max-w-4xl"}`}>
       {inlinePdf && exam.writing_prompt && <p className="mx-auto mb-4 max-w-4xl whitespace-pre-wrap rounded-xl border border-blue-200 bg-blue-50 p-4 font-medium text-slate-900" data-testid="exam-writing-prompt">{exam.writing_prompt}</p>}
@@ -74,13 +81,7 @@ export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob,
           {exam.questions.map((q, i) => (
             <QuestionBlock key={q.id} q={q} i={i} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} spellcheck={sc} allowPaste={allowPaste} antidote={antidote} />
           ))}
-          {hasEssay && (
-            <div className="rounded-xl border border-slate-200 bg-white p-6" data-testid="exam-essay-block">
-              {exam.writing_prompt && <p className="mb-4 whitespace-pre-wrap font-medium text-slate-900">{exam.writing_prompt}</p>}
-              <RichEditor value={essay} onChange={setEssay} spellcheck={sc} allowPaste={allowPaste} antidote={antidote} minHeight={exam.exam_type === "redaction" || inline ? 480 : 300} testId="exam-rich-editor" />
-              <p className="mt-2 text-right text-xs text-slate-500" data-testid="essay-word-count">{wordCount(essay)} mots</p>
-            </div>
-          )}
+          {hasEssay && (inline && !inlinePdf ? tabs(essayBlock, "75vh") : essayBlock)}
         </div>
       </div>
     </div>

@@ -14,6 +14,7 @@ import { SendMessageDialog, MessageStatus } from "@/components/SendMessageDialog
 import { LockSessionButton, ReopenSessionButton } from "@/components/TeacherControls";
 import { DeleteSessionButton } from "@/components/DeleteSessions";
 import { PdfAnnotator } from "@/components/PdfAnnotator";
+import { DocTabs } from "@/components/student/DocTabs";
 import { api, formatErr } from "@/lib/api";
 import { EVENT_LABELS, SESSION_LABELS, fmtTime, wordCount, TOOLS } from "@/lib/tools";
 import { exportPdf, exportWord, slug } from "@/lib/exportUtils";
@@ -148,6 +149,11 @@ export const SessionDetail = ({ exam, session, onChanged }) => {
   const inlinePdf = exam.exam_type === "document" && exam.doc_answer_mode === "inline" && exam.file?.kind === "pdf";
   const fetchBlob = useCallback(() => api.get(`/exams/${exam.id}/file`, { responseType: "blob" }).then((r) => r.data), [exam.id]);
   const annotated = () => fetchBlob().then((b) => downloadAnnotatedPdf(b, session.annotations || [], `${fname}_annote`)).catch(() => toast.error("Export du PDF annoté impossible"));
+  const inlineMode = exam.exam_type === "document" && exam.doc_answer_mode === "inline";
+  const extras = exam.extra_files || [];
+  const fetchExtra = useCallback((id) => api.get(`/exams/${exam.id}/files/${id}`, { responseType: "blob" }).then((r) => r.data), [exam.id]);
+  const extraPdfs = inlineMode ? extras.filter((x) => x.kind === "pdf" && (session.extra_work?.[x.id]?.annotations || []).length) : [];
+  const annotatedExtra = (x) => fetchExtra(x.id).then((b) => downloadAnnotatedPdf(b, session.extra_work?.[x.id]?.annotations || [], `${fname}_${slug(x.label || x.filename)}_annote`)).catch(() => toast.error("Export du PDF annoté impossible"));
   return (
     <div className="space-y-6" data-testid="session-detail">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -163,6 +169,7 @@ export const SessionDetail = ({ exam, session, onChanged }) => {
           <Button variant="outline" onClick={() => exportPdf(printRef.current, fname)} data-testid="export-pdf-report-btn"><FileDown className="mr-1.5 h-4 w-4" />PDF</Button>
           <Button variant="outline" onClick={() => exportWord(printRef.current, fname)} data-testid="export-word-report-btn"><FileType2 className="mr-1.5 h-4 w-4" />Word</Button>
           {inlinePdf && <Button variant="outline" onClick={annotated} data-testid="export-annotated-pdf-btn"><FilePen className="mr-1.5 h-4 w-4" />PDF annoté</Button>}
+          {extraPdfs.map((x, i) => <Button key={x.id} variant="outline" onClick={() => annotatedExtra(x)} data-testid={`export-annotated-extra-${i}`}><FilePen className="mr-1.5 h-4 w-4" />PDF annoté · {x.label || x.filename}</Button>)}
           <DeleteSessionButton session={session} onDone={onChanged} />
         </div>
       </div>
@@ -209,8 +216,16 @@ export const SessionDetail = ({ exam, session, onChanged }) => {
         ))}
         {inlinePdf && (
           <div>
-            <p className="mb-2 font-medium text-slate-900">Document complété par l'élève</p>
-            <PdfAnnotator key={session.id} fetchBlob={fetchBlob} annotations={session.annotations || []} readOnly />
+            <p className="mb-2 font-medium text-slate-900">Document{extras.length ? "s" : ""} complété{extras.length ? "s" : ""} par l'élève</p>
+            <DocTabs key={session.id} primary={exam.file} extras={extras} fetchExtra={fetchExtra} editable extraWork={session.extra_work || {}} readOnly height="70vh">
+              <PdfAnnotator fetchBlob={fetchBlob} annotations={session.annotations || []} readOnly />
+            </DocTabs>
+          </div>
+        )}
+        {inlineMode && !inlinePdf && extras.length > 0 && (
+          <div>
+            <p className="mb-2 font-medium text-slate-900">Documents supplémentaires complétés par l'élève</p>
+            <DocTabs key={`x-${session.id}`} primary={null} extras={extras} fetchExtra={fetchExtra} editable extraWork={session.extra_work || {}} readOnly height="60vh" />
           </div>
         )}
         {exam.exam_type !== "form" && !inlinePdf && (

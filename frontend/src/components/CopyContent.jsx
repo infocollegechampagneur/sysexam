@@ -6,6 +6,8 @@ export const CopyContent = ({ exam, session, grade, per }) => {
   const g = grade || session.grade || {};
   const p = per || session.grade?.per_question || {};
   const ann = (session.annotations || []).filter((a) => a.text?.trim());
+  const inlineMode = exam.exam_type === "document" && exam.doc_answer_mode === "inline";
+  const extraDocs = inlineMode ? (exam.extra_files || []).map((x) => ({ ...x, work: session.extra_work?.[x.id] || {} })).filter((x) => (x.kind === "docx" && x.work.html) || (x.kind === "pdf" && (x.work.annotations || []).some((a) => a.text?.trim()))) : [];
   return (
     <div className="space-y-5 text-slate-900" style={{ fontFamily: "Public Sans, sans-serif" }}>
       <div data-avoid-break="" style={{ borderBottom: "2px solid #1e3a8a", paddingBottom: 8, pageBreakAfter: "avoid" }}>
@@ -37,6 +39,14 @@ export const CopyContent = ({ exam, session, grade, per }) => {
           {ann.map((a) => <p key={a.id} data-avoid-break="" style={{ margin: "4px 0", whiteSpace: "pre-wrap" }}><strong>Page {a.page + 1} :</strong> {a.text}</p>)}
         </div>
       )}
+      {extraDocs.map((x) => (
+        <div key={x.id} style={{ marginTop: 12 }} data-testid={`copy-extra-${x.id}`}>
+          <p data-avoid-break="" style={{ fontWeight: 700, fontSize: 15, margin: 0, borderBottom: "2px solid #1e3a8a", paddingBottom: 4, pageBreakAfter: "avoid" }}>Document : {x.label || x.filename}</p>
+          {x.kind === "docx"
+            ? <div className="doc-html" style={{ marginTop: 6, padding: 12, border: "1px solid #cbd5e1", borderRadius: 6 }} dangerouslySetInnerHTML={{ __html: x.work.html }} />
+            : (x.work.annotations || []).filter((a) => a.text?.trim()).map((a) => <p key={a.id} data-avoid-break="" style={{ margin: "4px 0", whiteSpace: "pre-wrap" }}><strong>Page {a.page + 1} :</strong> {a.text}</p>)}
+        </div>
+      ))}
       {g.comment && <div data-avoid-break=""><p style={{ fontWeight: 600, margin: 0 }}>Commentaire de l'enseignant</p><p style={{ whiteSpace: "pre-wrap", margin: "4px 0 0" }}>{g.comment}</p></div>}
     </div>
   );

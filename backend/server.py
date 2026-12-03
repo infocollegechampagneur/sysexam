@@ -228,6 +228,7 @@ class AnswersIn(BaseModel):
     answers: Dict[str, Any] = {}
     essay_html: str = ""
     annotations: List[Dict[str, Any]] = []
+    extra_work: Dict[str, Dict[str, Any]] = {}
 
 
 class EventIn(BaseModel):
@@ -1576,7 +1577,7 @@ async def student_join(body: JoinIn):
         return {"token": existing["token"]}
     s = {"id": str(uuid.uuid4()), "token": uuid.uuid4().hex + uuid.uuid4().hex, "exam_id": exam["id"],
          "student_name": name, "student_name_lc": name.lower(), "student_number": number,
-         "extra_time_percent": extra_pct, "extra_minutes": 0, "annotations": [], "teacher_name": teacher_name, "client": client_kind,
+         "extra_time_percent": extra_pct, "extra_minutes": 0, "annotations": [], "extra_work": {}, "teacher_name": teacher_name, "client": client_kind,
          "status": "in_progress", "answers": {}, "essay_html": "", "started_at": now_iso(), "submitted_at": None,
          "last_saved_at": None, "violations": 0,
          "events": [{"type": "joined", "detail": "Début de l'examen", "at": now_iso(), "counted": False}], "grade": None}
@@ -1784,7 +1785,7 @@ async def student_save(body: AnswersIn, s: dict = Depends(current_session)):
     if dl and datetime.now(timezone.utc) > dl + timedelta(seconds=60):
         raise HTTPException(status_code=403, detail="Le temps est écoulé")
     ts = now_iso()
-    await db.sessions.update_one({"id": s["id"]}, {"$set": {"answers": body.answers, "essay_html": body.essay_html, "annotations": body.annotations, "last_saved_at": ts}})
+    await db.sessions.update_one({"id": s["id"]}, {"$set": {"answers": body.answers, "essay_html": body.essay_html, "annotations": body.annotations, "extra_work": body.extra_work, "last_saved_at": ts}})
     return {"last_saved_at": ts, "deadline": dl.isoformat() if dl else None}
 
 
@@ -1852,7 +1853,7 @@ async def student_submit(body: AnswersIn, s: dict = Depends(current_session)):
     ev = {"type": "submitted", "detail": "Copie remise", "at": ts, "counted": False}
     upd = {"status": "submitted", "submitted_at": ts, "receipt": uuid.uuid4().hex[:8].upper()}
     if s["status"] == "in_progress":
-        upd.update({"answers": body.answers, "essay_html": body.essay_html, "annotations": body.annotations, "last_saved_at": ts})
+        upd.update({"answers": body.answers, "essay_html": body.essay_html, "annotations": body.annotations, "extra_work": body.extra_work, "last_saved_at": ts})
     await db.sessions.update_one({"id": s["id"]}, {"$set": upd, "$push": {"events": ev}})
     return {"ok": True, **submit_receipt({**s, **upd}, exam)}
 

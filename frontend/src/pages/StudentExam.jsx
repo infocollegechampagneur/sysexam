@@ -22,10 +22,11 @@ export default function StudentExam() {
   const [answers, setAnswers] = useState({});
   const [essay, setEssay] = useState("");
   const [annotations, setAnnotationsS] = useState([]);
+  const [extraWork, setExtraWorkS] = useState({});
   const [deadline, setDeadline] = useState(null);
   const [savedAt, setSavedAt] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const latest = useRef({ answers: {}, essay_html: "", annotations: [] });
+  const latest = useRef({ answers: {}, essay_html: "", annotations: [], extra_work: {} });
   const dirty = useRef(false);
 
   useEffect(() => {
@@ -42,8 +43,13 @@ export default function StudentExam() {
       setHelpPending(d.help_pending || null);
       setEssay(essay0);
       setAnnotationsS(d.session.annotations || []);
+      const ew = { ...(d.session.extra_work || {}) };
+      if (ex.exam_type === "document" && ex.doc_answer_mode === "inline") {
+        for (const x of ex.extra_files || []) if (x.kind === "docx" && !ew[x.id]?.html) ew[x.id] = { ...(ew[x.id] || {}), html: x.html || "" };
+      }
+      setExtraWorkS(ew);
       setSavedAt(d.session.last_saved_at);
-      latest.current = { answers: d.session.answers || {}, essay_html: essay0, annotations: d.session.annotations || [] };
+      latest.current = { answers: d.session.answers || {}, essay_html: essay0, annotations: d.session.annotations || [], extra_work: ew };
       if (d.session.status === "submitted") setPhase("submitted");
     }).catch((e) => { toast.error(formatErr(e)); sessionStorage.removeItem("exam_token"); setData(false); });
   }, [token, sapi]);
@@ -102,6 +108,7 @@ export default function StudentExam() {
   const setAnswer = (qid, v) => { setAnswers((a) => { const n = { ...a, [qid]: v }; latest.current.answers = n; return n; }); dirty.current = true; };
   const setEssayV = (v) => { setEssay(v); latest.current.essay_html = v; dirty.current = true; };
   const setAnnotations = (v) => { setAnnotationsS(v); latest.current.annotations = v; dirty.current = true; };
+  const setExtraWork = (id, patch) => { setExtraWorkS((prev) => { const next = { ...prev, [id]: { ...(prev[id] || {}), ...patch } }; latest.current.extra_work = next; return next; }); dirty.current = true; };
 
   useEffect(() => {
     if (phase !== "exam" || status !== "in_progress") return;
@@ -192,7 +199,7 @@ export default function StudentExam() {
         onTool={openTool} onSubmit={submit} submitting={submitting} onExpire={onExpire} paused={paused} sapi={sapi} helpPending={helpPending} onHelpChange={setHelpPending}
         unanswered={exam.questions.filter((q) => { const v = answers[q.id]; return Array.isArray(v) ? v.length === 0 : String(v ?? "").trim() === "" || v === "<p></p>"; }).length} essayWords={exam.exam_type !== "form" ? wordCount(essay) : null} />
       {!needFs && status !== "locked" && (
-        <ExamBody exam={exam} answers={answers} setAnswer={setAnswer} essay={essay} setEssay={setEssayV} fetchBlob={fetchBlob} fetchExtraBlob={fetchExtraBlob} annotations={annotations} setAnnotations={setAnnotations} desktopTools={desktopTools} onEvent={onEvent} />
+        <ExamBody exam={exam} answers={answers} setAnswer={setAnswer} essay={essay} setEssay={setEssayV} fetchBlob={fetchBlob} fetchExtraBlob={fetchExtraBlob} annotations={annotations} setAnnotations={setAnnotations} extraWork={extraWork} setExtraWork={setExtraWork} desktopTools={desktopTools} onEvent={onEvent} />
       )}
       {paused && status === "in_progress" && <PausedOverlay message={pauseMsg} />}
       {status === "locked" && <LockedOverlay violations={violations} byTeacher={lockedBy === "teacher"} onEmergency={window.monExam?.isDesktop ? () => setExitOpen(true) : null} />}
