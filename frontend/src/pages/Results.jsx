@@ -11,7 +11,7 @@ import { TeacherLayout } from "@/components/TeacherLayout";
 import { SessionDetail } from "@/components/SessionDetail";
 import { StatsPanel } from "@/components/StatsPanel";
 import { CopyContent } from "@/components/CopyContent";
-import { exportPdf, exportWord, slug } from "@/lib/exportUtils";
+import { exportPdf, exportPdfMany, exportWord, slug } from "@/lib/exportUtils";
 import { downloadAllAnnotatedMerged, downloadAllAnnotatedZip } from "@/lib/pdf";
 import { api, formatErr } from "@/lib/api";
 import { SESSION_LABELS } from "@/lib/tools";
@@ -101,6 +101,12 @@ export default function Results() {
   const reportRef = useRef(null);
   const groupName = `${slug(exam?.title)}_${picked.length ? "selection" : "toutes_les_copies"}`;
   const groupExport = (fn) => { if (!target.length) return toast.error("Aucune copie à exporter"); fn(groupRef.current, groupName); };
+  const [pdfBusy, setPdfBusy] = useState("");
+  const groupPdf = async () => {
+    if (!target.length) return toast.error("Aucune copie à exporter");
+    const els = Array.from(groupRef.current.querySelectorAll("[data-copy-export]"));
+    try { await exportPdfMany(els, groupName, (i, n) => setPdfBusy(`${i}/${n}`)); toast.success(`${els.length} copie(s) exportée(s) en PDF`); } catch (e) { toast.error("Export PDF impossible"); } finally { setPdfBusy(""); }
+  };
 
   return (
     <TeacherLayout>
@@ -112,7 +118,7 @@ export default function Results() {
         </div>
         <span className="rounded-lg border border-dashed border-blue-300 bg-blue-50 px-3 py-1.5 font-mono font-bold tracking-[0.25em] text-blue-900" data-testid="results-exam-code">{exam?.code}</span>
         <Button variant="outline" size="sm" onClick={load} data-testid="results-refresh-btn"><RefreshCw className="mr-1.5 h-4 w-4" />Actualiser</Button>
-        <Button size="sm" variant="outline" onClick={() => groupExport(exportPdf)} data-testid="export-all-pdf-btn"><FileDown className="mr-1.5 h-4 w-4" />{scope} (PDF)</Button>
+        <Button size="sm" variant="outline" disabled={!!pdfBusy} onClick={groupPdf} data-testid="export-all-pdf-btn"><FileDown className="mr-1.5 h-4 w-4" />{pdfBusy ? `PDF ${pdfBusy}…` : `${scope} (PDF)`}</Button>
         {inlinePdf && <Button size="sm" variant="outline" disabled={!!annBusy} onClick={() => allAnnotated("merged")} data-testid="export-all-annotated-pdf-btn"><FilePen className="mr-1.5 h-4 w-4" />{annBusy === "merged" ? "Génération…" : `${scope} annotées (PDF)`}</Button>}
         {inlinePdf && <Button size="sm" variant="outline" disabled={!!annBusy} onClick={() => allAnnotated("zip")} data-testid="export-all-annotated-zip-btn"><FolderArchive className="mr-1.5 h-4 w-4" />{annBusy === "zip" ? "Génération…" : `${scope} annotées (ZIP)`}</Button>}
         <Button size="sm" variant="outline" onClick={() => groupExport(exportWord)} data-testid="export-all-word-btn"><FileType2 className="mr-1.5 h-4 w-4" />{scope} (Word)</Button>
@@ -173,7 +179,7 @@ export default function Results() {
         <div className="fixed -left-[9999px] top-0 w-[760px] bg-white p-6" aria-hidden>
           <div ref={groupRef} className="export-root">
             {target.map((s, i) => (
-              <div key={s.id}>
+              <div key={s.id} data-copy-export="">
                 {i > 0 && <div className="html2pdf__page-break" style={{ pageBreakBefore: "always", breakBefore: "page", height: 0, margin: 0 }} />}
                 <CopyContent exam={exam} session={s} />
               </div>

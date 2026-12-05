@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Save, Loader2, ListChecks, PenLine, FileText, Check, HandHelping, Users, MessageSquare, Send } from "lucide-react";
+import { ArrowLeft, Save, Loader2, ListChecks, PenLine, FileText, Check, HandHelping, Users, MessageSquare, Send, Eye } from "lucide-react";
 import { RecipientsPicker } from "@/components/RecipientsPicker";
 import { TeamsHelpSteps, ExamRelayField } from "@/components/TeamsLinkField";
 import { WindowsEditor } from "@/components/WindowsEditor";
@@ -108,6 +108,9 @@ export default function ExamBuilder() {
             <SelectTrigger className="w-36" data-testid="exam-status-select"><SelectValue /></SelectTrigger>
             <SelectContent>{Object.entries(STATUS_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
           </Select>
+          <Button variant="outline" disabled={saving} onClick={() => save(true).then((eid) => nav(`/enseignant/examens/${eid}/apercu`)).catch(() => {})} data-testid="preview-exam-btn" title="Enregistre puis affiche l'examen tel que l'élève le verra">
+            <Eye className="mr-2 h-4 w-4" />Voir comme l'élève
+          </Button>
           <Button onClick={() => save().catch(() => {})} disabled={saving} className="bg-blue-900 hover:bg-blue-800" data-testid="save-exam-btn">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Save className="mr-2 h-4 w-4" />Enregistrer</>}
           </Button>

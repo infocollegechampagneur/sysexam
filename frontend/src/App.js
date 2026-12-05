@@ -8,6 +8,7 @@ import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import ExamBuilder from "@/pages/ExamBuilder";
 import Results from "@/pages/Results";
+import ExamPreview from "@/pages/ExamPreview";
 import StudentExam from "@/pages/StudentExam";
 import Classes from "@/pages/Classes";
 import Users from "@/pages/Users";
@@ -28,6 +29,7 @@ function App() {
             <Route path="/enseignant/examens/nouveau" element={<ProtectedRoute><ExamBuilder /></ProtectedRoute>} />
             <Route path="/enseignant/examens/:id" element={<ProtectedRoute><ExamBuilder /></ProtectedRoute>} />
             <Route path="/enseignant/examens/:id/resultats" element={<ProtectedRoute><Results /></ProtectedRoute>} />
+            <Route path="/enseignant/examens/:id/apercu" element={<ProtectedRoute><ExamPreview /></ProtectedRoute>} />
             <Route path="/enseignant/classes" element={<ProtectedRoute><Classes /></ProtectedRoute>} />
             <Route path="/enseignant/comptes" element={<ProtectedRoute><Users /></ProtectedRoute>} />
             <Route path="/enseignant/mot-de-passe" element={<ProtectedRoute><ChangePassword /></ProtectedRoute>} />
