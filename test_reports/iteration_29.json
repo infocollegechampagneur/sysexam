@@ -1,0 +1,26 @@
+{
+  "summary": "Frontend-only testing of (A) 'Voir comme l'élève' preview and (B) the fix for blank pages in the multi-copy PDF export. Both work. A: preview-exam-btn opens /enseignant/examens/:id/apercu for FRA401 (form), HIS301 (redaction) and a document exam with 2 PDFs, showing exam-preview, preview-title 'Aperçu élève — <titre>', and preview-tools listing the allowed tools. FRA401 shows its questions plus the rich editor. HIS301 shows its rich editor. The document exam shows exam-writing-prompt 'Consigne aperçu' and doc-tabs (doc1.pdf/doc2.pdf, switching works and each PDF renders). Typing in the preview sends no PUT/POST at all (no /api/student/*). preview-back-btn returns to the editor. No JS errors. B: export-all-pdf-btn shows 'PDF 1/4…'…'PDF 4/4…' and downloads TEST_Export_PDF_toutes_les_copies.pdf: 12 pages for 4 copies of 900 words. Every page has content (no blank page) and each copy starts on a new page. OCR (tesseract) found the 4 names, in order, on pages 1/4/7/10. With 2 copies ticked (select-session-0/2) the button becomes '2 sélectionnée(s) (PDF)' and gives TEST_Export_PDF_selection.pdf: 6 pages, only Alice and Chloe, no blank page. Customer case reproduced on seeded FRA401 (46 copies, read-only export): 46-page PDF in about 36 s, 0 blank pages.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/tests/setup_iter29.py"],
+  "action_items": [
+    "Optional: the exported PDF is all images (html2canvas), so it has no text you can search or copy (pypdf/pymupdf get_text returns ''). If teachers need to search the PDF, consider jsPDF .html() or server-side rendering.",
+    "Optional: preview-exam-btn saves first (PUT /api/exams/:id), so unsaved edits are kept just by opening the preview. This is intended (shown in the tooltip), but it could be stated more clearly. On FRA401 the PUT only added default values for missing fields (settings.pdf_read_aloud, help_button, question.hint/expected/correct, etc.); no real data changed."
+  ],
+  "critical_code_review_comments": [
+    "exportPdfMany: each copy is rendered on its own and the files are merged with pdf-lib. This removes the canvas-height limit, and the progress callback works. The html2pdf__page-break divs are removed from each clone, which is correct.",
+    "Results.jsx groupPdf: errors only show the generic toast 'Export PDF impossible' and are not logged with console.error, which makes field diagnosis harder.",
+    "ExamPreview: the PDF in doc mode (inline docx) is initialised with exam.file.html. Not tested with a DOCX file."
+  ],
+  "updated_files": ["/app/tests/setup_iter29.py (new test-data helper: setup/cleanup)"],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "100%"},
+  "seed_data_creation": "Created TEST_Aperçu test (document exam, 2 PDFs) and TEST_Export PDF (redaction exam, 4 submitted TEST_ copies). Both deleted by id at the end. FRA401/HIS301 were only opened; clicking preview-exam-btn re-saved them via PUT (default fields filled in, content unchanged).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Student join payload = {code, student_name}. No /student/start; submit = POST /api/student/submit with the AnswersIn body. Export PDFs are rasterised, so check pages by pixels (pymupdf) or OCR (tesseract is at /usr/bin/tesseract), not by text extraction. Checkboxes: select-session-{i}; cards: monitoring-student-card-{i}.",
+  "rca of the issue": "Before: all copies were rendered with html2canvas as one tall canvas, which went over the browser's maximum canvas height (about 16k px), so the pages came out blank. Fix: one html2pdf render per copy, merged with pdf-lib. Checked with 4 copies (12 pages) and 46 copies (46 pages): 0 blank pages."
+}

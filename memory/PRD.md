@@ -233,3 +233,7 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 - Desktop 1.3.7 : plus de quitAndInstall au lancement (cause des fermetures à l'ouverture sur les postes sans droits : l'installateur échouait après la fermeture). autoUpdate désactivé par défaut (config.json) — distribution par GPO ; si activé, l'installation se fait seulement à la fermeture.
 - RichEditor : sélecteurs Police (Verdana par défaut, Arial, Calibri, Tahoma, Trebuchet, Georgia, Times, Comic Sans) et Taille (12–28 pt, 14 par défaut), mémorisés par poste (localStorage) ; .ProseMirror hérite police/taille. ExamBody : bouton « Agrandir la zone » (largeur 1500px, mémorisé).
 - Chrome : login renvoie aussi `access_token` ; api.js l'envoie en Authorization Bearer (sessionStorage) en plus du cookie → fonctionne même si Chrome bloque les cookies tiers/SameSite=None.
+
+## 2026-06 — Aperçu élève + export PDF groupé
+- `ExamPreview.jsx` (route `/enseignant/examens/:id/apercu`) : rend ExamBody avec les données enseignant (fichiers via /exams/{id}/file[s]), état local non sauvegardé, bandeau ambre « Aperçu élève » + outils permis. Bouton « Voir comme l'élève » dans ExamBuilder (enregistre d'abord).
+- Export « Toutes/Sélection (PDF) » : pages blanches causées par la hauteur max du canvas html2canvas quand toutes les copies étaient rendues ensemble. `exportPdfMany` : un PDF par copie (clone sans page-break) fusionnés avec pdf-lib, progression « PDF i/n… ».
