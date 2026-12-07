@@ -1,0 +1,32 @@
+{
+  "summary": "Frontend tests for (1) bulk reopen of submitted copies on the Results page and (2) alignment buttons in RichEditor. Everything requested works end to end.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Results - reopen-bulk-btn", "issues": ["If the selection only has in-progress copies, the button is disabled (correct) but reads 'Rouvrir 0 sélectionnée(s)'. Cosmetic only. Suggestion: 'Aucune copie remise dans la sélection'."]}
+    ]
+  },
+  "verified": [
+    "3 copies submitted via the API (Eleve D/E/F). The button is enabled and reads 'Rouvrir toutes les copies remises (3)'.",
+    "Checking 2 submitted copies (select-session-3/4) changes the label to 'Rouvrir 2 sélectionnée(s)'. The dialog lists 'Eleve D, Eleve E'. After confirming, the toast says '2 copie(s) rouverte(s)…', D and E show 'En cours', F stays 'Remis', and the checkboxes are cleared.",
+    "Again with no selection: the dialog shows 'Rouvrir 1 copie(s) ? Eleve F'. After confirming, F shows 'En cours' and the button reads '(0)' and is disabled.",
+    "Reopen-all of all 3 copies also checked in an earlier run (toast '3 copie(s) rouverte(s)').",
+    "Student editor: all 4 buttons are present (Aligner a gauche, Centrer, Aligner a droite, Justifier). Centrer sets p style 'text-align: center;' and Justifier sets 'text-align: justify;'. The active button is highlighted (bg-blue-100).",
+    "After the autosave ('Sauvegardé à …') and a page reload, both alignments are kept.",
+    "Teacher Results, Eleve Align copy (grade-essay): computed textAlign is center and justify."
+  ],
+  "test_report_links": [],
+  "action_items": ["Optional: clearer label when the selection has no submitted copies."],
+  "critical_code_review_comments": [
+    "The bulk reopen backend filters on status=submitted and exam_id, so passing in-progress ids does no harm. Good.",
+    "data-testid='exam-rich-editor' is on the .ProseMirror element itself, not on the toolbar wrapper. The toolbar buttons use editor-btn-{label} testids (e.g. editor-btn-centrer)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "seed_data_creation": "Exam 'Reopen lot' (VEXVQS): copies Eleve D/E/F were submitted and then reopened (now in progress). Session 'Eleve Align' was created (in progress, 2 aligned paragraphs). Nothing was deleted; the main agent will clean up.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Student join: student-join-code-input / student-name-input / student-join-submit-btn, then start-exam-btn. The status label for submitted copies is 'Remis' (not 'Remise')."
+}

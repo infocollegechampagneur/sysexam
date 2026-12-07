@@ -237,3 +237,4 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 ## 2026-06 — Aperçu élève + export PDF groupé
 - `ExamPreview.jsx` (route `/enseignant/examens/:id/apercu`) : rend ExamBody avec les données enseignant (fichiers via /exams/{id}/file[s]), état local non sauvegardé, bandeau ambre « Aperçu élève » + outils permis. Bouton « Voir comme l'élève » dans ExamBuilder (enregistre d'abord).
 - Export « Toutes/Sélection (PDF) » : pages blanches causées par la hauteur max du canvas html2canvas quand toutes les copies étaient rendues ensemble. `exportPdfMany` : un PDF par copie (clone sans page-break) fusionnés avec pdf-lib, progression « PDF i/n… ».
+- Rouvrir en lot : POST /exams/{id}/sessions/reopen {session_ids:[]} (vide = toutes les remises) ; bouton reopen-bulk-btn dans Results (AlertDialog). RichEditor : @tiptap/extension-text-align (gauche/centre/droite/justifié) sur paragraphes et titres.
