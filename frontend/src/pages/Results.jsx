@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, RefreshCw, Users, FileDown, FileType2, Lock, ShieldAlert, ClipboardPaste, HandHelping, FilePen, FolderArchive } from "lucide-react";
+import { ArrowLeft, RefreshCw, Users, FileDown, FileType2, Lock, ShieldAlert, ClipboardPaste, HandHelping, FilePen, FolderArchive, RotateCcw } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useHelpRequests, HelpRequestRow } from "@/components/HelpBell";
 import { SurveillanceReport } from "@/components/SurveillanceReport";
 import { ClassControls } from "@/components/TeacherControls";
@@ -55,6 +56,10 @@ export default function Results() {
   const picked = sessions.filter((s) => checked.has(s.id));
   const target = picked.length ? picked : sessions;
   const scope = picked.length ? `${picked.length} sélectionnée(s)` : "Toutes";
+  const reopenable = target.filter((s) => s.status === "submitted");
+  const reopenBulk = async () => {
+    try { const { data } = await api.post(`/exams/${id}/sessions/reopen`, { session_ids: picked.length ? picked.map((s) => s.id) : [] }); toast.success(`${data.reopened} copie(s) rouverte(s) : les élèves peuvent se reconnecter`); setChecked(new Set()); load(); } catch (e) { toast.error(formatErr(e)); }
+  };
   const inlinePdf = exam?.exam_type === "document" && exam?.doc_answer_mode === "inline" && exam?.file?.kind === "pdf";
   const allAnnotated = async (mode) => {
     const subs = target.filter((s) => s.status === "submitted" || s.status === "locked" || s.status === "in_progress");
@@ -122,6 +127,19 @@ export default function Results() {
         {inlinePdf && <Button size="sm" variant="outline" disabled={!!annBusy} onClick={() => allAnnotated("merged")} data-testid="export-all-annotated-pdf-btn"><FilePen className="mr-1.5 h-4 w-4" />{annBusy === "merged" ? "Génération…" : `${scope} annotées (PDF)`}</Button>}
         {inlinePdf && <Button size="sm" variant="outline" disabled={!!annBusy} onClick={() => allAnnotated("zip")} data-testid="export-all-annotated-zip-btn"><FolderArchive className="mr-1.5 h-4 w-4" />{annBusy === "zip" ? "Génération…" : `${scope} annotées (ZIP)`}</Button>}
         <Button size="sm" variant="outline" onClick={() => groupExport(exportWord)} data-testid="export-all-word-btn"><FileType2 className="mr-1.5 h-4 w-4" />{scope} (Word)</Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild><Button size="sm" variant="outline" disabled={!reopenable.length} className="border-amber-300 text-amber-800 hover:bg-amber-50" data-testid="reopen-bulk-btn"><RotateCcw className="mr-1.5 h-4 w-4" />Rouvrir {picked.length ? `${reopenable.length} sélectionnée(s)` : `toutes les copies remises (${reopenable.length})`}</Button></AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Rouvrir {reopenable.length} copie(s) ?</AlertDialogTitle>
+              <AlertDialogDescription>Les copies remises repassent « en cours » : chaque élève peut se reconnecter avec le même code et le même nom pour continuer. {reopenable.map((s) => s.student_name).slice(0, 8).join(", ")}{reopenable.length > 8 ? "…" : ""}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Annuler</AlertDialogCancel>
+              <AlertDialogAction onClick={reopenBulk} data-testid="reopen-bulk-confirm-btn">Rouvrir</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
         <Button size="sm" onClick={() => { if (!sessions.length) return toast.error("Aucune copie"); exportPdf(reportRef.current, `${slug(exam?.title)}_rapport_surveillance`); }} className="bg-rose-700 hover:bg-rose-800" data-testid="export-surveillance-report-btn"><ShieldAlert className="mr-1.5 h-4 w-4" />Rapport de surveillance (PDF)</Button>
         {exam && <ClearSessionsButton exam={exam} sessions={sessions} onDone={() => { setSel(null); load(); }} />}
       </div>

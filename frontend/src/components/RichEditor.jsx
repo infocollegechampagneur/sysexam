@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Bold, Italic, Underline, Heading2, List, ListOrdered, Undo2, Redo2, SpellCheck, BookOpen, BookMarked } from "lucide-react";
+import TextAlign from "@tiptap/extension-text-align";
+import { Bold, Italic, Underline, Heading2, List, ListOrdered, Undo2, Redo2, SpellCheck, BookOpen, BookMarked, AlignLeft, AlignCenter, AlignRight, AlignJustify } from "lucide-react";
 import { toast } from "sonner";
 import { stripHtml } from "@/lib/tools";
 import { antidoteApiAvailable, launchAntidoteCorrector, launchAntidoteTool } from "@/lib/antidote";
@@ -28,7 +29,7 @@ export const RichEditor = ({ value, onChange, spellcheck = false, testId = "rich
   const [font, setFontS] = useState(loadFont);
   const setFont = (patch) => setFontS((f) => { const n = { ...f, ...patch }; localStorage.setItem(FONT_KEY, JSON.stringify(n)); return n; });
   const editor = useEditor({
-    extensions: [StarterKit],
+    extensions: [StarterKit, TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right", "justify"] })],
     content: value || "",
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
@@ -78,6 +79,11 @@ export const RichEditor = ({ value, onChange, spellcheck = false, testId = "rich
         <span className="mx-1 h-5 w-px bg-slate-300" />
         <Btn label="Annuler" onClick={() => c().undo().run()}><Undo2 className="h-4 w-4" /></Btn>
         <Btn label="Retablir" onClick={() => c().redo().run()}><Redo2 className="h-4 w-4" /></Btn>
+        <span className="mx-1 h-5 w-px bg-slate-300" />
+        <Btn label="Aligner a gauche" active={editor.isActive({ textAlign: "left" })} onClick={() => c().setTextAlign("left").run()}><AlignLeft className="h-4 w-4" /></Btn>
+        <Btn label="Centrer" active={editor.isActive({ textAlign: "center" })} onClick={() => c().setTextAlign("center").run()}><AlignCenter className="h-4 w-4" /></Btn>
+        <Btn label="Aligner a droite" active={editor.isActive({ textAlign: "right" })} onClick={() => c().setTextAlign("right").run()}><AlignRight className="h-4 w-4" /></Btn>
+        <Btn label="Justifier" active={editor.isActive({ textAlign: "justify" })} onClick={() => c().setTextAlign("justify").run()}><AlignJustify className="h-4 w-4" /></Btn>
         <span className="mx-1 h-5 w-px bg-slate-300" />
         <select value={font.family} onChange={(e) => setFont({ family: e.target.value })} title="Police" aria-label="Police" className="h-8 rounded-md border border-slate-300 bg-white px-1.5 text-xs text-slate-700" data-testid={`${testId}-font-family`}>
           {FONTS.map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}

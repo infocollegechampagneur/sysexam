@@ -1336,6 +1336,21 @@ async def reopen_session(session_id: str, user: dict = Depends(current_teacher))
     return {"ok": True}
 
 
+class BulkReopenIn(BaseModel):
+    session_ids: List[str] = []
+
+
+@api.post("/exams/{exam_id}/sessions/reopen")
+async def reopen_sessions_bulk(exam_id: str, body: BulkReopenIn, user: dict = Depends(current_teacher)):
+    await own_exam(exam_id, user)
+    q = {"exam_id": exam_id, "status": "submitted"}
+    if body.session_ids:
+        q["id"] = {"$in": body.session_ids}
+    ev = {"type": "reopened", "detail": "Copie rouverte par l'enseignant : l'élève peut se reconnecter", "at": now_iso(), "counted": False}
+    r = await db.sessions.update_many(q, {"$set": {"status": "in_progress", "submitted_at": None}, "$push": {"events": ev}})
+    return {"ok": True, "reopened": r.modified_count}
+
+
 class BroadcastIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
 
