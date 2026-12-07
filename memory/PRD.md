@@ -238,3 +238,6 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 - `ExamPreview.jsx` (route `/enseignant/examens/:id/apercu`) : rend ExamBody avec les données enseignant (fichiers via /exams/{id}/file[s]), état local non sauvegardé, bandeau ambre « Aperçu élève » + outils permis. Bouton « Voir comme l'élève » dans ExamBuilder (enregistre d'abord).
 - Export « Toutes/Sélection (PDF) » : pages blanches causées par la hauteur max du canvas html2canvas quand toutes les copies étaient rendues ensemble. `exportPdfMany` : un PDF par copie (clone sans page-break) fusionnés avec pdf-lib, progression « PDF i/n… ».
 - Rouvrir en lot : POST /exams/{id}/sessions/reopen {session_ids:[]} (vide = toutes les remises) ; bouton reopen-bulk-btn dans Results (AlertDialog). RichEditor : @tiptap/extension-text-align (gauche/centre/droite/justifié) sur paragraphes et titres.
+
+## 2026-06 — Examens en cours (admin)
+- `sessions.last_seen` mis à jour à chaque poll élève (GET /student/session, statut in_progress). `exam_activity()` : élèves actifs < 10 min groupés par examen (titre, code, enseignant) ; exposé dans `/admin/health.activity` et `GET /admin/live`. Carte « Examens en cours » en tête de l'État du serveur : rouge = ne pas mettre à jour (liste des examens), vert = OK.

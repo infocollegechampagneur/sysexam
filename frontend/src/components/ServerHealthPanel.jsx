@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Database, HardDrive, Globe, Archive, Mail, Server, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
+import { RefreshCw, Database, HardDrive, Globe, Archive, Mail, Server, CheckCircle2, XCircle, AlertTriangle, Radio } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api, formatErr } from "@/lib/api";
@@ -23,6 +23,26 @@ const Card = ({ icon: Icon, title, ok, warn, children, testId }) => (
   </div>
 );
 
+const LiveExamsCard = ({ a }) => {
+  const busy = a.active_students > 0;
+  return (
+    <div className={`sm:col-span-2 lg:col-span-3 rounded-xl border p-4 ${busy ? "border-rose-300 bg-rose-50" : "border-emerald-300 bg-emerald-50"}`} data-testid="health-live">
+      <div className="flex flex-wrap items-center gap-3">
+        <Radio className={`h-5 w-5 ${busy ? "animate-pulse text-rose-700" : "text-emerald-700"}`} />
+        <p className={`text-sm font-semibold ${busy ? "text-rose-900" : "text-emerald-900"}`} data-testid="health-live-title">
+          {busy ? `Examens en cours : ${a.active_students} élève(s) actif(s) dans les ${a.window_min} dernières minutes — ne pas mettre à jour maintenant` : `Aucun examen en cours (aucune activité élève depuis ${a.window_min} min) — vous pouvez mettre à jour GitHub, le site et le serveur`}
+        </p>
+      </div>
+      {busy && (
+        <ul className="mt-3 grid gap-1 text-sm text-rose-900 sm:grid-cols-2" data-testid="health-live-list">
+          {a.exams.map((e) => <li key={e.id} className="rounded-md bg-white/70 px-3 py-1.5"><strong>{e.students}</strong> élève(s) · {e.title} <span className="text-rose-700">({e.teacher} · code {e.code})</span></li>)}
+        </ul>
+      )}
+      {!busy && a.in_progress_total > 0 && <p className="mt-2 text-xs text-emerald-800">{a.in_progress_total} copie(s) encore « en cours » mais sans activité récente (élèves déconnectés) : elles reprendront sans perte après une mise à jour.</p>}
+    </div>
+  );
+};
+
 export const ServerHealthPanel = () => {
   const [h, setH] = useState(null);
   const [err, setErr] = useState("");
@@ -42,6 +62,7 @@ export const ServerHealthPanel = () => {
         <Button size="sm" variant="outline" onClick={load} disabled={busy} data-testid="health-refresh-btn"><RefreshCw className={`mr-1.5 h-4 w-4 ${busy ? "animate-spin" : ""}`} />Revérifier</Button>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {h.activity && <LiveExamsCard a={h.activity} />}
         <Card icon={Database} title="Base de données" ok={h.db.ok} testId="health-db">
           <p>{h.db.atlas ? "MongoDB Atlas (infonuagique)" : "MongoDB local (Docker)"} · <code>{h.db.name}</code>{h.db.ms != null && <> · {h.db.ms} ms</>}</p>
           {h.db.ok && <p>{h.db.counts.users} comptes · {h.db.counts.exams} examens · {h.db.counts.sessions} copies · {h.db.counts.classes} classes</p>}

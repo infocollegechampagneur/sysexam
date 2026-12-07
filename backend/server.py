@@ -579,6 +579,26 @@ async def admin_mail_status(_: dict = Depends(current_admin)):
 STARTED_AT = now_iso()
 
 
+async def exam_activity() -> dict:
+    since = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+    rows = await db.sessions.find({"status": "in_progress", "last_seen": {"$gte": since}}, {"_id": 0, "exam_id": 1}).to_list(5000)
+    counts: Dict[str, int] = {}
+    for r in rows:
+        counts[r["exam_id"]] = counts.get(r["exam_id"], 0) + 1
+    exams = []
+    if counts:
+        docs = await db.exams.find({"id": {"$in": list(counts)}}, {"_id": 0, "id": 1, "title": 1, "teacher_id": 1, "code": 1}).to_list(500)
+        teachers = {u["id"]: u.get("name") or u.get("email") for u in await db.users.find({"id": {"$in": [d["teacher_id"] for d in docs]}}, {"_id": 0, "id": 1, "name": 1, "email": 1}).to_list(500)}
+        exams = sorted([{"id": d["id"], "title": d["title"], "code": d["code"], "teacher": teachers.get(d["teacher_id"], "?"), "students": counts[d["id"]]} for d in docs], key=lambda e: -e["students"])
+    open_total = await db.sessions.count_documents({"status": "in_progress"})
+    return {"active_students": sum(counts.values()), "exams": exams, "window_min": 10, "in_progress_total": open_total}
+
+
+@api.get("/admin/live")
+async def admin_live(_: dict = Depends(current_admin)):
+    return await exam_activity()
+
+
 @api.get("/admin/health")
 async def admin_health(_: dict = Depends(current_admin)):
     t0 = time.perf_counter()
@@ -603,6 +623,7 @@ async def admin_health(_: dict = Depends(current_admin)):
     last = backups[-1] if backups else None
     return {
         "time": now_iso(), "started_at": STARTED_AT, "version": os.environ.get("GIT_SHA", "dev"), "workers": os.environ.get("WEB_CONCURRENCY", "1"),
+        "activity": await exam_activity(),
         "db": {"ok": db_ok, "ms": db_ms, "name": os.environ.get("DB_NAME", ""), "atlas": "mongodb+srv" in os.environ.get("MONGO_URL", ""), "counts": counts},
         "disk": {"total_gb": round(du.total / 1e9, 1), "free_gb": round(du.free / 1e9, 1), "used_pct": round(du.used / du.total * 100)},
         "tunnel": tunnel, "mail": mail_configured(),
@@ -1612,6 +1633,8 @@ async def student_exam_info(code: str):
 @api.get("/student/session")
 async def student_session(s: dict = Depends(current_session)):
     exam = await db.exams.find_one({"id": s["exam_id"]}, {"_id": 0})
+    if s.get("status") == "in_progress":
+        await db.sessions.update_one({"id": s["id"]}, {"$set": {"last_seen": now_iso()}})
     dl = deadline_of(s, exam)
     help_req = await db.help_requests.find_one({"session_id": s["id"], "status": "open"}, {"_id": 0, "id": 1, "created_at": 1})
     return {"session": public_session(s), "exam": exam_for_session(exam, s), "deadline": dl.isoformat() if dl else None,
