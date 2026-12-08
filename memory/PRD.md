@@ -241,3 +241,6 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 
 ## 2026-06 — Examens en cours (admin)
 - `sessions.last_seen` mis à jour à chaque poll élève (GET /student/session, statut in_progress). `exam_activity()` : élèves actifs < 10 min groupés par examen (titre, code, enseignant) ; exposé dans `/admin/health.activity` et `GET /admin/live`. Carte « Examens en cours » en tête de l'État du serveur : rouge = ne pas mettre à jour (liste des examens), vert = OK.
+
+## 2026-06 — Documents de lecture non remis
+- `extraHasWork` / `workedExtras` (lib/tools.js) : un document supplémentaire compte comme « travaillé » si PDF avec ≥1 annotation, ou Word dont le texte diffère de l'original. Appliqué dans SessionDetail (onglets + boutons PDF annoté, note « n document(s) de lecture non modifié(s), non inclus ») et CopyContent (exports PDF/Word). Testé iteration_31 (tout passe).

@@ -1,0 +1,24 @@
+{
+  "summary": "Tested the rule that supplementary documents the student only read are hidden from the teacher's copy view and from the export. Test exam: inline document exam with a primary PDF, a supplementary PDF ('Annexe PDF') and a supplementary DOCX ('Texte Word'). Everything requested works.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "verified": [
+    "Backend (4/4 pytest): upload of the primary file and the 2 extras, labels and opening the exam work. Both student sessions save extra_work through PUT /student/answers and POST /student/submit, and the teacher sees it in GET /exams/{id}/sessions.",
+    "TEST_Lecteur (annotated the PDF, DOCX html unchanged): tabs are 'examen.pdf' and 'Annexe PDF' only. Note reads '(1 document(s) de lecture non modifié(s), non inclus)'. One button, export-annotated-extra-0 'PDF annoté · Annexe PDF'. copy-extra-{pdf} exists and contains 'Page 1 : Annotation annexe'. There is no copy-extra-{docx} and no extra-doc-html-{docx}.",
+    "Regression, TEST_Redacteur (added text to the DOCX): tabs are 'examen.pdf' and 'Texte Word'. copy-extra-{docx} exists and contains the added text. There is no copy-extra for the unannotated PDF and no export-annotated-extra button. Note reads '1 document(s)...'.",
+    "Real student UI, TEST_UIReader: joined, clicked through all 3 tabs without editing, then submitted. StudentExam pre-fills the DOCX html, so extra_work was saved with html equal to the original. The teacher view shows no tabs, the singular heading 'Document complété par l'élève', the note '(2 document(s) de lecture non modifié(s), non inclus)', no extra export buttons and no copy-extra sections."
+  ],
+  "test_report_links": ["/app/backend/tests/test_iter31_readonly_extras.py", "/app/test_reports/pytest/iter31.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "extraHasWork compares DOCX content as plain text (tags stripped). A student who only changes formatting (bold, alignment, etc.) without changing the text is treated as 'unmodified' and the document is hidden. Decide whether that is intended.",
+    "A PDF counts as worked as soon as annotations.length > 0, even if every annotation has empty text. In that case CopyContent shows the 'Document : X' heading with nothing under it, because the export only lists annotations that have text. Consider requiring at least one annotation with text, or a drawing, if drawings exist.",
+    "The group exports 'Toutes annotées (PDF/ZIP)' in Results.jsx use only the primary document. Annotated supplementary PDFs are not in them (this was already the case, not part of this change)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter31_readonly_extras.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created exam 'TEST_Extras lecture' with 3 TEST_ sessions. It was deleted afterwards with DELETE /api/exams/{id}, which returned 200, and a follow-up GET returned 404.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Fixtures are in /app/tests/fixtures/examen.pdf and examen.docx. The test file creates the exam and writes /tmp/iter31_state.json, which holds the exam/code/extra ids for UI checks. Results page: monitoring-student-card-{i}. Copy export DOM is inside session-detail (printRef): copy-extra-{fileId}."
+}
