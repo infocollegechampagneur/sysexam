@@ -16,7 +16,7 @@ import { DeleteSessionButton } from "@/components/DeleteSessions";
 import { PdfAnnotator } from "@/components/PdfAnnotator";
 import { DocTabs } from "@/components/student/DocTabs";
 import { api, formatErr } from "@/lib/api";
-import { EVENT_LABELS, SESSION_LABELS, fmtTime, wordCount, TOOLS } from "@/lib/tools";
+import { EVENT_LABELS, SESSION_LABELS, fmtTime, wordCount, TOOLS, workedExtras } from "@/lib/tools";
 import { exportPdf, exportWord, slug } from "@/lib/exportUtils";
 import { downloadAnnotatedPdf } from "@/lib/pdf";
 
@@ -150,9 +150,9 @@ export const SessionDetail = ({ exam, session, onChanged }) => {
   const fetchBlob = useCallback(() => api.get(`/exams/${exam.id}/file`, { responseType: "blob" }).then((r) => r.data), [exam.id]);
   const annotated = () => fetchBlob().then((b) => downloadAnnotatedPdf(b, session.annotations || [], `${fname}_annote`)).catch(() => toast.error("Export du PDF annoté impossible"));
   const inlineMode = exam.exam_type === "document" && exam.doc_answer_mode === "inline";
-  const extras = exam.extra_files || [];
+  const extras = workedExtras(exam, session);
   const fetchExtra = useCallback((id) => api.get(`/exams/${exam.id}/files/${id}`, { responseType: "blob" }).then((r) => r.data), [exam.id]);
-  const extraPdfs = inlineMode ? extras.filter((x) => x.kind === "pdf" && (session.extra_work?.[x.id]?.annotations || []).length) : [];
+  const extraPdfs = inlineMode ? extras.filter((x) => x.kind === "pdf") : [];
   const annotatedExtra = (x) => fetchExtra(x.id).then((b) => downloadAnnotatedPdf(b, session.extra_work?.[x.id]?.annotations || [], `${fname}_${slug(x.label || x.filename)}_annote`)).catch(() => toast.error("Export du PDF annoté impossible"));
   return (
     <div className="space-y-6" data-testid="session-detail">
@@ -216,7 +216,7 @@ export const SessionDetail = ({ exam, session, onChanged }) => {
         ))}
         {inlinePdf && (
           <div>
-            <p className="mb-2 font-medium text-slate-900">Document{extras.length ? "s" : ""} complété{extras.length ? "s" : ""} par l'élève</p>
+            <p className="mb-2 font-medium text-slate-900">Document{extras.length ? "s" : ""} complété{extras.length ? "s" : ""} par l'élève{(exam.extra_files || []).length > extras.length && <span className="ml-2 text-xs font-normal text-slate-500" data-testid="extras-read-only-note">({(exam.extra_files || []).length - extras.length} document(s) de lecture non modifié(s), non inclus)</span>}</p>
             <DocTabs key={session.id} primary={exam.file} extras={extras} fetchExtra={fetchExtra} editable extraWork={session.extra_work || {}} readOnly height="70vh">
               <PdfAnnotator fetchBlob={fetchBlob} annotations={session.annotations || []} readOnly />
             </DocTabs>

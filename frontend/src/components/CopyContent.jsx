@@ -1,4 +1,4 @@
-import { fmtTime, wordCount } from "@/lib/tools";
+import { fmtTime, wordCount, workedExtras } from "@/lib/tools";
 
 export const answerText = (q, v) => (v === undefined || v === "" || (Array.isArray(v) && !v.length) ? "<em>(sans réponse)</em>" : q.type === "long" ? v : (Array.isArray(v) ? v : [v]).map((x) => String(x).replace(/</g, "&lt;")).join("<br/>"));
 
@@ -7,7 +7,7 @@ export const CopyContent = ({ exam, session, grade, per }) => {
   const p = per || session.grade?.per_question || {};
   const ann = (session.annotations || []).filter((a) => a.text?.trim());
   const inlineMode = exam.exam_type === "document" && exam.doc_answer_mode === "inline";
-  const extraDocs = inlineMode ? (exam.extra_files || []).map((x) => ({ ...x, work: session.extra_work?.[x.id] || {} })).filter((x) => (x.kind === "docx" && x.work.html) || (x.kind === "pdf" && (x.work.annotations || []).some((a) => a.text?.trim()))) : [];
+  const extraDocs = inlineMode ? workedExtras(exam, session).map((x) => ({ ...x, work: session.extra_work?.[x.id] || {} })) : [];
   return (
     <div className="space-y-5 text-slate-900" style={{ fontFamily: "Public Sans, sans-serif" }}>
       <div data-avoid-break="" style={{ borderBottom: "2px solid #1e3a8a", paddingBottom: 8, pageBreakAfter: "avoid" }}>

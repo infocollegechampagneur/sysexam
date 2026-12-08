@@ -38,3 +38,12 @@ export const stripHtml = (html) => {
 export const wordCount = (html) => (stripHtml(html).trim().match(/\S+/g) || []).length;
 
 export const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString("fr-CA", { dateStyle: "short", timeStyle: "medium" }) : "—");
+
+const normHtml = (h) => stripHtml(h || "").replace(/\s+/g, " ").trim();
+export const extraHasWork = (doc, work) => {
+  if (!work) return false;
+  if (doc.kind === "pdf") return (work.annotations || []).length > 0;
+  if (doc.kind === "docx") return work.html !== undefined && normHtml(work.html) !== normHtml(doc.html);
+  return false;
+};
+export const workedExtras = (exam, session) => (exam.extra_files || []).filter((x) => extraHasWork(x, session.extra_work?.[x.id]));
