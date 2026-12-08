@@ -47,3 +47,10 @@ export const extraHasWork = (doc, work) => {
   return false;
 };
 export const workedExtras = (exam, session) => (exam.extra_files || []).filter((x) => extraHasWork(x, session.extra_work?.[x.id]));
+export const docProgress = (exam, session) => {
+  if (!(exam?.exam_type === "document" && exam.doc_answer_mode === "inline")) return null;
+  const docs = (exam.file?.kind === "pdf" ? 1 : 0) + (exam.extra_files || []).length;
+  if (!docs) return null;
+  const done = (exam.file?.kind === "pdf" && (session.annotations || []).length ? 1 : 0) + workedExtras(exam, session).length;
+  return { done, total: docs };
+};

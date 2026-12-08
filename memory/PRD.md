@@ -244,3 +244,4 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 
 ## 2026-06 — Documents de lecture non remis
 - `extraHasWork` / `workedExtras` (lib/tools.js) : un document supplémentaire compte comme « travaillé » si PDF avec ≥1 annotation, ou Word dont le texte diffère de l'original. Appliqué dans SessionDetail (onglets + boutons PDF annoté, note « n document(s) de lecture non modifié(s), non inclus ») et CopyContent (exports PDF/Word). Testé iteration_31 (tout passe).
+- Suivi (Results.jsx) : `docProgress` → badge « n/X documents annotés » sous chaque élève (examens document inline) ; pastille rouge à côté du nom + badge rouge si 0 document annoté. Vérifié par capture (0/3, 1/3, 2/3).

@@ -15,18 +15,22 @@ import { CopyContent } from "@/components/CopyContent";
 import { exportPdf, exportPdfMany, exportWord, slug } from "@/lib/exportUtils";
 import { downloadAllAnnotatedMerged, downloadAllAnnotatedZip } from "@/lib/pdf";
 import { api, formatErr } from "@/lib/api";
-import { SESSION_LABELS } from "@/lib/tools";
+import { SESSION_LABELS, docProgress } from "@/lib/tools";
 
 const DOT = { in_progress: "bg-blue-500", locked: "bg-rose-600", submitted: "bg-emerald-600" };
 
-const SessionRow = ({ s, active, onClick, i, checked, onCheck }) => {
+const SessionRow = ({ s, exam, active, onClick, i, checked, onCheck }) => {
   const pastes = (s.events || []).filter((e) => e.type === "clipboard_tool" && e.suspect).length;
+  const prog = docProgress(exam, s);
   return (
   <div className={`flex w-full items-stretch gap-2 rounded-lg border p-2 transition-colors ${active ? "border-blue-900 bg-blue-50" : checked ? "border-blue-400 bg-blue-50/40" : "border-slate-200 bg-white hover:border-blue-300"} ${s.status === "locked" ? "ring-1 ring-rose-300" : ""}`}>
   <input type="checkbox" checked={checked} onChange={(e) => onCheck(s.id, e.target.checked)} onClick={(e) => e.stopPropagation()} className="mt-1 h-4 w-4 shrink-0 accent-blue-900" aria-label={`Sélectionner ${s.student_name}`} data-testid={`select-session-${i}`} />
   <button onClick={onClick} data-testid={`monitoring-student-card-${i}`} className="min-w-0 flex-1 text-left">
     <div className="flex items-center justify-between gap-2">
-      <span className="truncate font-medium text-slate-900">{s.student_name}</span>
+      <span className="flex min-w-0 items-center gap-1.5">
+        {prog && prog.done === 0 && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-600" title="Aucun document annoté" data-testid={`no-work-dot-${i}`} />}
+        <span className="truncate font-medium text-slate-900">{s.student_name}</span>
+      </span>
       <span className="flex items-center gap-1">
         {pastes > 0 && <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800" title="Collage(s) de 40 mots ou plus" data-testid={`paste-badge-${i}`}><ClipboardPaste className="h-3 w-3" />{pastes}</span>}
         {s.violations > 0 && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">{s.violations}</span>}
@@ -35,6 +39,7 @@ const SessionRow = ({ s, active, onClick, i, checked, onCheck }) => {
     <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
       <span className={`h-2 w-2 rounded-full ${DOT[s.status]} ${s.status === "in_progress" ? "animate-pulse" : ""}`} />
       {SESSION_LABELS[s.status]}
+      {prog && <span className={`rounded px-1.5 py-0.5 font-semibold ${prog.done === 0 ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"}`} data-testid={`doc-progress-${i}`}>{prog.done}/{prog.total} document{prog.total > 1 ? "s" : ""} annoté{prog.done > 1 ? "s" : ""}</span>}
       {s.grade?.score != null && <span className="ml-auto font-mono text-blue-900">{s.grade.score}/{s.grade.max_score}</span>}
     </div>
   </button>
@@ -180,7 +185,7 @@ export default function Results() {
               <p className="mt-0.5 text-slate-500" data-testid="selection-count">{picked.length ? `${picked.length} cochée(s) : les exports portent sur la sélection` : "Cochez des élèves pour n'exporter que leurs copies"}</p>
             </div>
           )}
-          {sessions.map((s, i) => <SessionRow key={s.id} s={s} i={i} active={s.id === sel} onClick={() => setSel(s.id)} checked={checked.has(s.id)} onCheck={toggle} />)}
+          {sessions.map((s, i) => <SessionRow key={s.id} s={s} exam={exam} i={i} active={s.id === sel} onClick={() => setSel(s.id)} checked={checked.has(s.id)} onCheck={toggle} />)}
           {!sessions.length && (
             <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500" data-testid="sessions-empty">
               <Users className="mx-auto mb-2 h-6 w-6 text-slate-400" />Aucun élève n'a encore rejoint. Partagez le code <strong className="font-mono">{exam?.code}</strong>.
