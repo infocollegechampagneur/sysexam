@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save, Loader2, ListChecks, PenLine, FileText, Check, HandHelping, Users, MessageSquare, Send, Eye } from "lucide-react";
 import { RecipientsPicker } from "@/components/RecipientsPicker";
+import { ExamGroupToggle } from "@/components/ExamGroupToggle";
 import { TeamsHelpSteps, ExamRelayField } from "@/components/TeamsLinkField";
 import { WindowsEditor } from "@/components/WindowsEditor";
 import { useAuth } from "@/context/AuthContext";
@@ -22,7 +23,7 @@ import { EXAM_TYPES, STATUS_LABELS } from "@/lib/tools";
 
 const ICONS = { form: ListChecks, redaction: PenLine, document: FileText };
 const EMPTY = {
-  title: "", subject: "", instructions: "", exam_type: "form", duration_minutes: 0, questions: [], writing_prompt: "", status: "draft", class_id: null, doc_answer_mode: "separate", help_recipients: [], teams_webhook: "", relay_email: "", managers: [], windows: [],
+  title: "", subject: "", instructions: "", exam_type: "form", duration_minutes: 0, questions: [], writing_prompt: "", status: "draft", class_id: null, doc_answer_mode: "separate", help_recipients: [], teams_webhook: "", relay_email: "", managers: [], group_exam: false, windows: [],
   settings: { allowed_tools: ["antidote", "wordq", "lexibar"], max_violations: 3, lock_on_max: true, require_fullscreen: true, block_clipboard: true, browser_spellcheck: false,     partial_credit: false, shuffle_options: false, help_button: true, clipboard_internal: true },
 };
 const FIELDS = Object.keys(EMPTY);
@@ -144,6 +145,7 @@ export default function ExamBuilder() {
               <Label className="flex items-center gap-1.5"><Users className="h-4 w-4 text-blue-900" />Gestionnaires de l'examen</Label>
               <p className="mb-2 mt-1 text-xs text-slate-500">Les gestionnaires voient cet examen dans leur tableau de bord et ont les mêmes droits que vous (modifier, surveiller, corriger, exporter, vider les copies). Seul le propriétaire peut supprimer l'examen.</p>
               <RecipientsPicker value={form.managers || []} onChange={(v) => set("managers", v)} excludeId={form.teacher_id || user?.id} testId="manager" />
+              <ExamGroupToggle value={!!form.group_exam} onChange={(v) => set("group_exam", v)} />
             </div>
             <div className="md:col-span-2"><WindowsEditor value={form.windows || []} onChange={(v) => set("windows", v)} /></div>
             <div className="md:col-span-2" data-testid="help-recipients-section">

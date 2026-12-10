@@ -177,6 +177,7 @@ class ExamIn(BaseModel):
     teams_webhook: Optional[str] = None
     relay_email: Optional[str] = None
     managers: List[str] = []
+    group_exam: bool = False
 
     @field_validator("relay_email")
     @classmethod
@@ -282,12 +283,30 @@ def public_user(u: dict) -> dict:
     return out
 
 
-def exam_access(user: dict) -> dict:
-    return {"$or": [{"teacher_id": user["id"]}, {"managers": user["id"]}]}
+GROUP_LABEL = "Examen décembre / juin"
+
+
+async def exam_group() -> dict:
+    g = await db.app_settings.find_one({"key": "exam_group"}, {"_id": 0}) or {}
+    return {"members": g.get("members") or [], "active": bool(g.get("active")), "label": GROUP_LABEL}
+
+
+def group_applies(exam: dict, group: dict) -> bool:
+    return bool(group["members"]) and (group["active"] or bool(exam.get("group_exam")))
+
+
+async def exam_access(user: dict) -> dict:
+    ors = [{"teacher_id": user["id"]}, {"managers": user["id"]}]
+    g = await exam_group()
+    if user["id"] in g["members"]:
+        if g["active"]:
+            return {}
+        ors.append({"group_exam": True})
+    return {"$or": ors}
 
 
 async def own_exam(exam_id: str, user: dict) -> dict:
-    exam = await db.exams.find_one({"id": exam_id, **exam_access(user)}, {"_id": 0})
+    exam = await db.exams.find_one({"id": exam_id, **(await exam_access(user))}, {"_id": 0})
     if not exam:
         raise HTTPException(status_code=404, detail="Examen introuvable")
     return exam
@@ -345,7 +364,8 @@ async def send_teams(url: str, title: str, facts: list) -> tuple:
 
 async def help_recipient_ids(exam: dict) -> list:
     defaults = await db.app_settings.find_one({"key": "default_help_recipients"}, {"_id": 0}) or {}
-    ids = [exam["teacher_id"], *(exam.get("managers") or []), *(exam.get("help_recipients") or []), *(defaults.get("value") or [])]
+    g = await exam_group()
+    ids = [exam["teacher_id"], *(exam.get("managers") or []), *(exam.get("help_recipients") or []), *(defaults.get("value") or []), *(g["members"] if group_applies(exam, g) else [])]
     return list(dict.fromkeys(ids))
 
 
@@ -762,7 +782,7 @@ async def teams_test(user: dict = Depends(current_teacher)):
 
 @api.post("/exams/{exam_id}/teams-test")
 async def exam_teams_test(exam_id: str, user: dict = Depends(current_teacher)):
-    exam = await db.exams.find_one({"id": exam_id, **exam_access(user)}, {"_id": 0, "teams_webhook": 1, "title": 1})
+    exam = await db.exams.find_one({"id": exam_id, **(await exam_access(user))}, {"_id": 0, "teams_webhook": 1, "title": 1})
     if not exam:
         raise HTTPException(status_code=404, detail="Examen introuvable")
     if not exam.get("teams_webhook"):
@@ -822,6 +842,24 @@ async def admin_help_settings(_: dict = Depends(current_admin)):
 async def admin_set_default_recipients(body: RecipientsIn, _: dict = Depends(current_admin)):
     await db.app_settings.update_one({"key": "default_help_recipients"}, {"$set": {"value": body.recipients, "updated_at": now_iso()}}, upsert=True)
     return {"default_recipients": body.recipients}
+
+
+class ExamGroupIn(BaseModel):
+    members: List[str] = []
+    active: bool = False
+
+
+@api.get("/exam-group")
+async def get_exam_group(_: dict = Depends(current_teacher)):
+    g = await exam_group()
+    names = {u["id"]: u["name"] for u in await db.users.find({"id": {"$in": g["members"]}}, {"_id": 0, "id": 1, "name": 1}).to_list(100)} if g["members"] else {}
+    return {**g, "member_names": [names.get(m, "?") for m in g["members"]]}
+
+
+@api.put("/admin/exam-group")
+async def admin_set_exam_group(body: ExamGroupIn, _: dict = Depends(current_admin)):
+    await db.app_settings.update_one({"key": "exam_group"}, {"$set": {"members": body.members, "active": body.active, "updated_at": now_iso()}}, upsert=True)
+    return await exam_group()
 
 
 @api.put("/admin/exams/{exam_id}/help-recipients")
@@ -941,7 +979,7 @@ async def refresh(request: Request, response: Response):
 # ---------- Teacher: exams ----------
 @api.get("/exams")
 async def list_exams(user: dict = Depends(current_teacher)):
-    exams = await db.exams.find(exam_access(user), {"_id": 0}).sort("created_at", -1).to_list(500)
+    exams = await db.exams.find(await exam_access(user), {"_id": 0}).sort("created_at", -1).to_list(500)
     owner_ids = {e["teacher_id"] for e in exams if e["teacher_id"] != user["id"]}
     names = {u["id"]: u["name"] for u in await db.users.find({"id": {"$in": list(owner_ids)}}, {"_id": 0, "id": 1, "name": 1}).to_list(500)} if owner_ids else {}
     for e in exams:
@@ -979,7 +1017,7 @@ async def get_exam(exam_id: str, user: dict = Depends(current_teacher)):
 
 @api.post("/exams/{exam_id}/relay-test")
 async def exam_relay_test(exam_id: str, user: dict = Depends(current_teacher)):
-    exam = await db.exams.find_one({"id": exam_id, **exam_access(user)}, {"_id": 0, "relay_email": 1, "alert_key": 1, "title": 1})
+    exam = await db.exams.find_one({"id": exam_id, **(await exam_access(user))}, {"_id": 0, "relay_email": 1, "alert_key": 1, "title": 1})
     if not exam:
         raise HTTPException(status_code=404, detail="Examen introuvable")
     if not exam.get("relay_email"):
@@ -1450,7 +1488,7 @@ async def exam_resume(exam_id: str, user: dict = Depends(current_teacher)):
 
 @api.post("/exams/pause-many")
 async def exams_pause_many(body: PauseIn, user: dict = Depends(current_teacher)):
-    q = {**exam_access(user), "status": "open"}
+    q = {**(await exam_access(user)), "status": "open"}
     if body.exam_ids:
         q["id"] = {"$in": body.exam_ids}
     total, exams = 0, 0
@@ -1462,7 +1500,7 @@ async def exams_pause_many(body: PauseIn, user: dict = Depends(current_teacher))
 
 @api.post("/exams/resume-many")
 async def exams_resume_many(body: PauseIn, user: dict = Depends(current_teacher)):
-    q = {**exam_access(user), "paused_at": {"$ne": None}}
+    q = {**(await exam_access(user)), "paused_at": {"$ne": None}}
     if body.exam_ids:
         q["id"] = {"$in": body.exam_ids}
     total, exams = 0, 0

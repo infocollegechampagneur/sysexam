@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Save, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { RecipientsPicker, useTeachers } from "@/components/RecipientsPicker";
 import { SoundSettings } from "@/components/SoundSettings";
 import { ToolPathsSettings } from "@/components/ToolPathsSettings";
@@ -30,6 +31,31 @@ const ExamRow = ({ e, i, teachers, onSaved }) => {
   );
 };
 
+const ExamGroupSettings = ({ teachers }) => {
+  const [g, setG] = useState(null);
+  const [saved, setSaved] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api.get("/exam-group").then((r) => { setG(r.data); setSaved(r.data); }).catch((e) => toast.error(formatErr(e))); }, []);
+  if (!g) return null;
+  const dirty = JSON.stringify([g.members, g.active]) !== JSON.stringify([saved.members, saved.active]);
+  const save = async () => {
+    setBusy(true);
+    try { const r = await api.put("/admin/exam-group", { members: g.members, active: g.active }); setG(r.data); setSaved(r.data); toast.success(r.data.active ? "Groupe activé pour tous les examens" : "Groupe enregistré"); } catch (e) { toast.error(formatErr(e)); } finally { setBusy(false); }
+  };
+  return (
+    <section className="rounded-xl border border-blue-200 bg-blue-50/50 p-5" data-testid="exam-group-settings">
+      <h3 className="font-display text-lg font-semibold text-slate-900">Groupe « {g.label} »</h3>
+      <p className="mt-1 text-sm text-slate-600">Les membres de ce groupe deviennent <strong>gestionnaires</strong> (voient, surveillent, corrigent) et reçoivent les demandes d'aide des examens concernés. Un·e enseignant·e peut cocher « {g.label} » dans son examen pour y associer le groupe ; en cochant la case ci-dessous, vous l'appliquez à <strong>tous</strong> les examens jusqu'à ce que vous la décochiez.</p>
+      <div className="mt-4"><RecipientsPicker value={g.members} onChange={(v) => setG({ ...g, members: v })} teachers={teachers} testId="exam-group" /></div>
+      <label className={`mt-4 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm ${g.active ? "border-blue-900 bg-white" : "border-slate-200 bg-white"}`}>
+        <Checkbox checked={g.active} onCheckedChange={(c) => setG({ ...g, active: !!c })} data-testid="exam-group-active" />
+        <span><strong>{g.label}</strong> — appliquer à tous les examens, existants et futurs{g.active && saved.active && <span className="ml-2 rounded-full bg-blue-900 px-2 py-0.5 text-xs font-medium text-white">Actif</span>}</span>
+      </label>
+      {dirty && <Button onClick={save} disabled={busy} className="mt-4 bg-blue-900 hover:bg-blue-800" data-testid="exam-group-save-btn">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Save className="mr-1.5 h-4 w-4" />Enregistrer</>}</Button>}
+    </section>
+  );
+};
+
 export const HelpSettings = () => {
   const teachers = useTeachers();
   const [data, setData] = useState(null);
@@ -47,6 +73,7 @@ export const HelpSettings = () => {
     <div className="space-y-6" data-testid="help-settings">
       <SoundSettings scope="admin" status={sound} onChange={setSound} />
       <ToolPathsSettings />
+      <ExamGroupSettings teachers={teachers} />
       <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-5">
         <h3 className="font-display text-lg font-semibold text-slate-900">Surveillants par défaut</h3>
         <p className="mt-1 text-sm text-slate-600">Ces personnes reçoivent la demande « J'ai besoin d'aide » de <strong>tous</strong> les examens, en plus de l'enseignant·e responsable et des collègues choisis par examen. Celles avec l'icône Teams reçoivent aussi une carte dans Teams.</p>
