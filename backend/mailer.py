@@ -9,26 +9,52 @@ log = logging.getLogger("mailer")
 
 
 def mail_configured() -> bool:
-    return all(os.environ.get(k) for k in ("SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "MAIL_FROM"))
+    return bool(os.environ.get("MAIL_FROM")) and bool(smtp_servers())
 
 
 def site_url() -> str:
     return os.environ["FRONTEND_URL"].split(",")[0].strip().rstrip("/")
 
 
-def send_mail(to: str, subject: str, text: str, html: str) -> None:
+def smtp_servers() -> list[dict]:
+    out = []
+    for prefix, default_port in (("SMTP", "2525"), ("SMTP2", "587")):
+        e = {k: os.environ.get(f"{prefix}_{k}", "") for k in ("HOST", "PORT", "USERNAME", "PASSWORD")}
+        if not (e["HOST"] and e["USERNAME"] and e["PASSWORD"]):
+            continue
+        sender = os.environ.get("MAIL_FROM", "") if prefix == "SMTP" else (os.environ.get("SMTP2_FROM") or e["USERNAME"])
+        out.append({"name": "principal" if prefix == "SMTP" else "secours", "host": e["HOST"], "port": int(e["PORT"] or default_port), "user": e["USERNAME"], "password": e["PASSWORD"], "sender": sender})
+    return out
+
+
+def _send_via(server: dict, to: str, subject: str, text: str, html: str) -> None:
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = f"{os.environ.get('MAIL_FROM_NAME', 'MonExamEnLigne')} <{os.environ['MAIL_FROM']}>"
+    msg["From"] = f"{os.environ.get('MAIL_FROM_NAME', 'MonExamEnLigne')} <{server['sender']}>"
     msg["To"] = to
     msg.set_content(text)
     msg.add_alternative(html, subtype="html")
-    with smtplib.SMTP(os.environ["SMTP_HOST"], int(os.environ.get("SMTP_PORT", "2525")), timeout=20) as smtp:
+    with smtplib.SMTP(server["host"], server["port"], timeout=20) as smtp:
         smtp.ehlo()
         smtp.starttls(context=ssl.create_default_context())
         smtp.ehlo()
-        smtp.login(os.environ["SMTP_USERNAME"], os.environ["SMTP_PASSWORD"])
+        smtp.login(server["user"], server["password"])
         smtp.send_message(msg)
+
+
+def send_mail(to: str, subject: str, text: str, html: str, only: str | None = None) -> str:
+    servers = [s for s in smtp_servers() if only in (None, s["name"])]
+    if not servers:
+        raise RuntimeError("Aucun serveur SMTP configuré")
+    last: Exception | None = None
+    for s in servers:
+        try:
+            _send_via(s, to, subject, text, html)
+            return s["name"]
+        except Exception as e:  # noqa: BLE001
+            last = e
+            log.error("SMTP %s (%s) échoué : %s", s["name"], s["host"], type(e).__name__)
+    raise last  # type: ignore[misc]
 
 
 def welcome_message(name: str, email: str, password: str, reset: bool = False) -> tuple[str, str, str]:

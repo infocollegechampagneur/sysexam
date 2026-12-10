@@ -113,6 +113,22 @@ const UserRow = ({ u, me, onChanged, i }) => {
   );
 };
 
+const MailServers = ({ servers }) => {
+  const [busy, setBusy] = useState("");
+  const test = (name) => { setBusy(name); api.post("/admin/mail-test", { server: name }).then((r) => toast.success(`Courriel de test envoyé à ${r.data.to} via le serveur ${r.data.server}`)).catch((e) => toast.error(formatErr(e))).finally(() => setBusy("")); };
+  return (
+    <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1" data-testid="mail-servers">
+      {servers.map((s) => (
+        <li key={s.name} className="flex items-center gap-2" data-testid={`mail-server-${s.name}`}>
+          <span className="font-semibold capitalize">{s.name}</span> : {s.host}:{s.port} · {s.sender}
+          <button type="button" onClick={() => test(s.name)} disabled={!!busy} className="rounded border border-emerald-400 bg-white px-2 py-0.5 font-medium hover:bg-emerald-100 disabled:opacity-50" data-testid={`mail-test-${s.name}`}>{busy === s.name ? "Envoi…" : "Tester"}</button>
+        </li>
+      ))}
+      {servers.length === 1 && <li className="text-emerald-800/70">Aucun serveur de secours (SMTP2_*) — ajoutez-en un dans ecole.env pour basculer automatiquement si le principal échoue.</li>}
+    </ul>
+  );
+};
+
 export default function Users() {
   const { user } = useAuth();
   const [users, setUsers] = useState([]);
@@ -135,9 +151,10 @@ export default function Users() {
         <Button onClick={() => setOpen(true)} className="bg-blue-900 hover:bg-blue-800" data-testid="create-user-btn"><UserPlus className="mr-1.5 h-4 w-4" />Nouveau compte</Button>
       </div>
       {mail && (
-        <p className={`mt-4 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${mail.configured ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`} data-testid="mail-status">
-          {mail.configured ? <><Mail className="h-4 w-4" />Courriels de bienvenue envoyés automatiquement depuis <strong>{mail.sender}</strong> (mot de passe temporaire + lien du site).</> : <><MailX className="h-4 w-4" />Messagerie non configurée : les mots de passe temporaires s'affichent à l'écran, à transmettre vous-même.</>}
-        </p>
+        <div className={`mt-4 rounded-lg border px-3 py-2 text-xs ${mail.configured ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`} data-testid="mail-status">
+          <p className="flex items-center gap-2">{mail.configured ? <><Mail className="h-4 w-4" />Courriels de bienvenue envoyés automatiquement depuis <strong>{mail.sender}</strong> (mot de passe temporaire + lien du site).</> : <><MailX className="h-4 w-4" />Messagerie non configurée : les mots de passe temporaires s'affichent à l'écran, à transmettre vous-même.</>}</p>
+          {mail.configured && <MailServers servers={mail.servers || []} />}
+        </div>
       )}
       <Tabs value={tab} onValueChange={setTab} className="mt-6">
         <TabsList>

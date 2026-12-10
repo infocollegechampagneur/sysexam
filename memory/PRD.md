@@ -245,3 +245,7 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 ## 2026-06 — Documents de lecture non remis
 - `extraHasWork` / `workedExtras` (lib/tools.js) : un document supplémentaire compte comme « travaillé » si PDF avec ≥1 annotation, ou Word dont le texte diffère de l'original. Appliqué dans SessionDetail (onglets + boutons PDF annoté, note « n document(s) de lecture non modifié(s), non inclus ») et CopyContent (exports PDF/Word). Testé iteration_31 (tout passe).
 - Suivi (Results.jsx) : `docProgress` → badge « n/X documents annotés » sous chaque élève (examens document inline) ; pastille rouge à côté du nom + badge rouge si 0 document annoté. Vérifié par capture (0/3, 1/3, 2/3).
+
+## 2026-06 — SMTP de secours (Office 365)
+- mailer.py : `smtp_servers()` lit SMTP_* (principal) et SMTP2_* (secours, défaut smtp.office365.com:587, expéditeur SMTP2_FROM ou SMTP2_USERNAME) ; `send_mail` essaie le principal puis bascule sur le secours. `GET /admin/mail-status` renvoie `servers`; `POST /admin/mail-test {server}` envoie un test à l'admin connecté (400 si échec). Comptes admin : liste des serveurs + bouton « Tester ». ecole.env.exemple mis à jour.
+- desktop/package.json : publish.releaseType = prerelease (les vieilles versions ≤1.3.6 n'utilisent que /releases/latest → plus de fermeture auto si toutes les releases sont marquées pre-release).

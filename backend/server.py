@@ -35,7 +35,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from auth import (hash_password, verify_password, create_access_token, create_refresh_token,
                   decode_token, set_auth_cookies, extract_token)
-from mailer import send_welcome, mail_configured, send_help_alert
+from mailer import send_welcome, mail_configured, send_help_alert, send_mail, smtp_servers
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorGridFSBucket
 from seed import sample_exams
@@ -573,7 +573,24 @@ async def admin_import_users(body: ImportUsersIn, _: dict = Depends(current_admi
 
 @api.get("/admin/mail-status")
 async def admin_mail_status(_: dict = Depends(current_admin)):
-    return {"configured": mail_configured(), "sender": os.environ.get("MAIL_FROM", "")}
+    servers = [{"name": s["name"], "host": s["host"], "port": s["port"], "sender": s["sender"]} for s in smtp_servers()]
+    return {"configured": mail_configured(), "sender": os.environ.get("MAIL_FROM", ""), "servers": servers}
+
+
+class MailTestIn(BaseModel):
+    server: Optional[str] = None
+
+
+@api.post("/admin/mail-test")
+async def admin_mail_test(body: MailTestIn, user: dict = Depends(current_admin)):
+    to = user["email"]
+    when = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d %H:%M")
+    text = f"Test d'envoi MonExamEnLigne ({when}). Si vous lisez ceci, le serveur SMTP fonctionne."
+    try:
+        used = await asyncio.to_thread(send_mail, to, "[MonExamEnLigne] Test du serveur de courriel", text, f"<p>{text}</p>", body.server)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"Envoi échoué ({type(e).__name__}) : {str(e)[:200]}")
+    return {"ok": True, "to": to, "server": used}
 
 
 STARTED_AT = now_iso()
