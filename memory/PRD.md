@@ -252,3 +252,6 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 
 ## 2026-06 — Groupe « Examen décembre / juin »
 - app_settings key `exam_group` {members, active}. `exam_access` est désormais async : membres du groupe = gestionnaires de tous les examens si `active`, sinon des examens avec `group_exam: true` (case par examen, champ ExamIn). `help_recipient_ids` inclut les membres quand le groupe s'applique. Routes : GET /exam-group (enseignants, avec member_names), PUT /admin/exam-group. UI : HelpSettings (section ExamGroupSettings), ExamBuilder (ExamGroupToggle, verrouillée+cochée quand l'admin a activé globalement). Vérifié : membre voit 39 examens quand actif, 0 quand inactif.
+
+## 2026-06 — Lexibar (desktop 1.3.8)
+- main.js : `--force-renderer-accessibility`, `enable-features=UiaProvider`, `app.setAccessibilitySupportEnabled(true)` → l'arbre d'accessibilité Chromium est exposé à Lexibar (prédiction + lecture). config.json : processus et chemins de recherche Lexibar élargis (Haylem*, Program Files (x86)\*, LOCALAPPDATA\Programs\*). package.json 1.3.8. Aucun changement à l'auto-update (toujours désactivé) : 1.3.7 continue de fonctionner.

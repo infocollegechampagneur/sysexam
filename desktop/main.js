@@ -10,6 +10,10 @@ let external = {};
 try { external = JSON.parse(fs.readFileSync(EXTERNAL_CONFIG, "utf8")); } catch (e) { external = {}; }
 const config = { ...packaged, ...external, tools: { ...packaged.tools, ...(external.tools || {}) } };
 
+app.commandLine.appendSwitch("force-renderer-accessibility");
+app.commandLine.appendSwitch("enable-features", "UiaProvider");
+app.setAccessibilitySupportEnabled(true);
+
 const APP_URL = process.env.MONEXAM_URL || config.appUrl;
 const LOG_FILE = path.join(app.getPath("userData"), "monexam.log");
 function log(msg) { try { fs.appendFileSync(LOG_FILE, `${new Date().toISOString()} ${msg}\n`); } catch (e) { /* ignore */ } }
@@ -444,6 +448,8 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
+    app.setAccessibilitySupportEnabled(true);
+    log(`accessibilité (Lexibar/WordQ) : ${app.isAccessibilitySupportEnabled() ? "activée" : "inactive"}`);
     createWindow(); setupAutoUpdate();
     const { powerMonitor } = require("electron");
     const back = (ev) => { if (locked) { log(`${ev} → retour à l'examen`); setTimeout(() => reclaimFocus(ev), 200); setTimeout(reassertKiosk, 1200); } };
