@@ -12,7 +12,6 @@ const config = { ...packaged, ...external, tools: { ...packaged.tools, ...(exter
 
 app.commandLine.appendSwitch("force-renderer-accessibility");
 app.commandLine.appendSwitch("enable-features", "UiaProvider");
-app.setAccessibilitySupportEnabled(true);
 
 const APP_URL = process.env.MONEXAM_URL || config.appUrl;
 const LOG_FILE = path.join(app.getPath("userData"), "monexam.log");
