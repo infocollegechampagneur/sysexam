@@ -152,6 +152,7 @@ class ExamSettings(BaseModel):
     require_fullscreen: bool = True
     block_clipboard: bool = True
     browser_spellcheck: bool = False
+    spell_language: str = "fr-CA"
     require_desktop: bool = False
     exit_code: str = ""
     partial_credit: bool = False
@@ -419,6 +420,52 @@ def auto_score(q: dict, v, partial: bool):
     if partial and len(correct) > 1:
         return round(max(0.0, (len(given & good) - len(given - good)) / len(good)) * pts, 2)
     return 0.0
+
+
+LT_URL = os.environ.get("LANGUAGETOOL_URL", "").rstrip("/")
+LT_LANGS = {"fr-CA", "fr", "en-CA", "en-US", "en-GB", "auto"}
+
+
+class SpellIn(BaseModel):
+    text: str
+    language: str = "fr-CA"
+
+
+@api.get("/spell/status")
+async def spell_status():
+    return {"enabled": bool(LT_URL)}
+
+
+@api.post("/spell/check")
+async def spell_check(body: SpellIn, request: Request, x_session_token: str = Header(None)):
+    if not LT_URL:
+        raise HTTPException(status_code=503, detail="Correcteur non configuré")
+    if x_session_token:
+        if not await db.sessions.find_one({"token": x_session_token}, {"_id": 1}):
+            raise HTTPException(status_code=401, detail="Session élève invalide")
+    elif not extract_token(request):
+        raise HTTPException(status_code=401, detail="Non autorisé")
+    text = body.text[:20000]
+    lang = body.language if body.language in LT_LANGS else "fr-CA"
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            r = await client.post(f"{LT_URL}/v2/check", data={"text": text, "language": lang, "motherTongue": "fr"})
+            r.raise_for_status()
+            data = r.json()
+    except httpx.HTTPError as e:
+        logger.warning(f"LanguageTool indisponible: {e}")
+        raise HTTPException(status_code=502, detail="Correcteur indisponible")
+    out = []
+    for m in data.get("matches", []):
+        rule = m.get("rule", {})
+        out.append({
+            "offset": m["offset"], "length": m["length"],
+            "message": m.get("shortMessage") or m.get("message", ""),
+            "detail": m.get("message", ""),
+            "kind": "spelling" if rule.get("issueType") == "misspelling" or rule.get("category", {}).get("id") == "TYPOS" else "grammar",
+            "replacements": [x["value"] for x in m.get("replacements", [])[:6]],
+        })
+    return {"matches": out, "language": data.get("language", {}).get("code", lang)}
 
 
 async def current_session(x_session_token: str = Header(None)) -> dict:

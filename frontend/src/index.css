@@ -88,3 +88,5 @@ h1, h2, h3, h4, .font-display { font-family: "Outfit", sans-serif; }
 .ProseMirror mark { border-radius: 2px; padding: 0 1px; }
 .doc-html mark { border-radius: 2px; padding: 0 1px; }
 .doc-html hr { border: 0; border-top: 2px solid #cbd5e1; margin: 1em 0; }
+.ProseMirror .sp-miss { text-decoration: underline wavy #dc2626; text-decoration-skip-ink: none; text-underline-offset: 3px; cursor: pointer; }
+.ProseMirror .sp-gram { text-decoration: underline wavy #2563eb; text-decoration-skip-ink: none; text-underline-offset: 3px; cursor: pointer; }

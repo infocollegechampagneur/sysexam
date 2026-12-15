@@ -269,3 +269,8 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 - Outils : bringToFront énumère toutes les fenêtres visibles des processus de l'outil ou de son dossier et force l'avant-plan (AttachThreadInput+Alt) ; focus-tool relance le programme si fermé ; fenêtres de configuration (même dossier que l'outil) tolérées par reclaimFocus ; hideTaskbar() sans vol de focus remplace reassertKiosk après lancement ; outils web : popup.focus().
 - PdfAnnotator : zone de texte créée jusqu'à la marge droite (w = min(0.95 − x, 0.92)) + poignée de redimensionnement horizontal (annotation-resize-{i}). Export pdf.js utilise déjà a.w.
 - pdf.js readingOrder : ordre de lecture par blocs/colonnes (segments séparés par une gouttière > 1,6×fh, rattachés au bloc aligné au-dessus ; items blancs ignorés). La sélection multi-lignes reste dans la colonne/l'encadré.
+
+## 2026-12 — Correcteur orthographique + grammatical (LanguageTool)
+- docker-compose : service `languagetool` (erikvl87/languagetool, port 8010 interne, Xmx 1,5 Go). ecole.env : `LANGUAGETOOL_URL=http://languagetool:8010` (preview : api.languagetool.org, public, limité).
+- Backend : `GET /spell/status`, `POST /spell/check {text, language}` (session élève X-Session-Token ou jeton enseignant) → matches {offset,length,message,detail,kind spelling|grammar,replacements}. ExamSettings.spell_language (fr-CA|en-CA|auto).
+- Frontend : extension Tiptap `SpellCheck` (components/editor/spellcheck.js : décorations .sp-miss rouge / .sp-gram bleu, vérification 1,2 s après la frappe) + `SpellPopover` (suggestions cliquables, Ignorer). Actif si settings.browser_spellcheck (renommé « Correcteur orthographique et grammatical » + langue dans SettingsPanel). Natif navigateur désactivé.

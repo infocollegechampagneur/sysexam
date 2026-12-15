@@ -28,6 +28,8 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      languagetool:
+        condition: service_started
     expose:
       - "8001"
     healthcheck:
@@ -35,6 +37,21 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+
+  # Correcteur orthographique et grammatical (français + anglais), local à l'école
+  languagetool:
+    image: erikvl87/languagetool:latest
+    restart: unless-stopped
+    environment:
+      Java_Xms: 512m
+      Java_Xmx: 1500m
+    expose:
+      - "8010"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- 'http://localhost:8010/v2/languages' >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
 
   caddy:
     image: caddy:2

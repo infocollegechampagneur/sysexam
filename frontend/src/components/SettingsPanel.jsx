@@ -41,7 +41,17 @@ export const SettingsPanel = ({ settings, onChange }) => {
           <Row title="Plein écran obligatoire" desc="L'examen est masqué tant que l'élève n'est pas en plein écran." checked={settings.require_fullscreen} onChange={(v) => set("require_fullscreen", v)} testId="setting-require-fullscreen" />
           <Row title="Bloquer copier / coller" desc="Copier, couper, coller, glisser-déposer et clic droit désactivés." checked={settings.block_clipboard} onChange={(v) => set("block_clipboard", v)} testId="setting-block-clipboard" />
           {settings.block_clipboard && <Row title="Autoriser le copier-coller à l'intérieur de l'examen" desc="L'élève peut copier et coller un texte provenant de l'examen (énoncé, sa réponse). Tout collage d'un texte externe reste bloqué et signalé." checked={settings.clipboard_internal !== false} onChange={(v) => set("clipboard_internal", v)} testId="setting-clipboard-internal" />}
-          <Row title="Correcteur du navigateur" desc="Autoriser le soulignement orthographique intégré au navigateur." checked={settings.browser_spellcheck} onChange={(v) => set("browser_spellcheck", v)} testId="setting-browser-spellcheck" />
+          <Row title="Correcteur orthographique et grammatical" desc="Comme dans Word : les fautes sont soulignées (rouge = orthographe, bleu = grammaire) et un clic propose des corrections." checked={settings.browser_spellcheck} onChange={(v) => set("browser_spellcheck", v)} testId="setting-browser-spellcheck" />
+          {settings.browser_spellcheck && (
+            <label className="flex items-center justify-between gap-3 py-2 text-sm" data-testid="setting-spell-language-row">
+              <span className="text-slate-700">Langue du correcteur</span>
+              <select value={settings.spell_language || "fr-CA"} onChange={(e) => set("spell_language", e.target.value)} className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm" data-testid="setting-spell-language">
+                <option value="fr-CA">Français</option>
+                <option value="en-CA">Anglais</option>
+                <option value="auto">Détection automatique</option>
+              </select>
+            </label>
+          )}
           <Row title="Application Windows obligatoire" desc="Les élèves doivent utiliser l'application MonExamEnLigne pour Windows (mode kiosque, captures d'écran bloquées). Le site web sera refusé." checked={!!settings.require_desktop} onChange={(v) => set("require_desktop", v)} testId="setting-require-desktop" />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-4" data-testid="exit-code-panel">

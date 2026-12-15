@@ -3,6 +3,8 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import { SpellCheck, BookOpen, BookMarked } from "lucide-react";
 import { Ribbon } from "@/components/editor/Ribbon";
 import { editorExtensions } from "@/components/editor/extensions";
+import { SpellCheck as SpellCheckExt } from "@/components/editor/spellcheck";
+import { SpellPopover } from "@/components/editor/SpellPopover";
 import { toast } from "sonner";
 import { stripHtml } from "@/lib/tools";
 import { antidoteApiAvailable, launchAntidoteCorrector, launchAntidoteTool } from "@/lib/antidote";
@@ -12,20 +14,20 @@ export const SIZES = [10, 11, 12, 14, 16, 18, 20, 24, 28, 36];
 const FONT_KEY = "monexam_editor_font";
 export const loadFont = () => { try { const v = JSON.parse(localStorage.getItem(FONT_KEY) || "{}"); return { family: FONTS.includes(v.family) ? v.family : "Verdana", size: SIZES.includes(v.size) ? v.size : 14 }; } catch { return { family: "Verdana", size: 14 }; } };
 
-export const RichEditor = ({ value, onChange, spellcheck = false, testId = "rich-editor", minHeight = 260, placeholder, allowPaste = false, antidote }) => {
+export const RichEditor = ({ value, onChange, spellcheck = false, spellLanguage = "fr-CA", testId = "rich-editor", minHeight = 260, placeholder, allowPaste = false, antidote }) => {
   const [font, setFontS] = useState(loadFont);
   const setFont = (patch) => setFontS((f) => { const n = { ...f, ...patch }; localStorage.setItem(FONT_KEY, JSON.stringify(n)); return n; });
   const editor = useEditor({
-    extensions: editorExtensions(),
+    extensions: [...editorExtensions(), ...(spellcheck ? [SpellCheckExt.configure({ language: spellLanguage, sessionToken: sessionStorage.getItem("exam_token") })] : [])],
     shouldRerenderOnTransaction: true,
     content: value || "",
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
-      attributes: { spellcheck: String(!!spellcheck), "data-testid": testId, "aria-label": placeholder || "Zone de rédaction" },
+      attributes: { spellcheck: "false", "data-testid": testId, "aria-label": placeholder || "Zone de rédaction" },
       handlePaste: () => !allowPaste,
       handleDrop: () => true,
     },
-  }, [allowPaste]);
+  }, [allowPaste, spellcheck, spellLanguage]);
   if (!editor) return null;
   const c = () => editor.chain().focus();
   const correct = async () => {
@@ -76,7 +78,10 @@ export const RichEditor = ({ value, onChange, spellcheck = false, testId = "rich
           </button>
         </div>
       )} />
-      <EditorContent editor={editor} style={{ fontFamily: `"${font.family}", sans-serif`, fontSize: `${font.size}pt` }} data-testid={`${testId}-content`} />
+      <div className="relative">
+        <EditorContent editor={editor} style={{ fontFamily: `"${font.family}", sans-serif`, fontSize: `${font.size}pt` }} data-testid={`${testId}-content`} />
+        {spellcheck && <SpellPopover editor={editor} />}
+      </div>
     </div>
   );
 };

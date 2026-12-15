@@ -9,7 +9,7 @@ import { DocTabs } from "@/components/student/DocTabs";
 import { PdfAnnotator } from "@/components/PdfAnnotator";
 import { wordCount } from "@/lib/tools";
 
-const QuestionBlock = ({ q, i, value, onChange, spellcheck, allowPaste, antidote }) => (
+const QuestionBlock = ({ q, i, value, onChange, spellcheck, spellLanguage, allowPaste, antidote }) => (
   <div className="rounded-xl border border-slate-200 bg-white p-6" data-testid={`exam-question-${i}`}>
     <div className="flex items-start gap-3">
       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-blue-900 font-mono text-sm font-bold text-white">{i + 1}</span>
@@ -43,13 +43,14 @@ const QuestionBlock = ({ q, i, value, onChange, spellcheck, allowPaste, antidote
         </RadioGroup>
       )}
       {q.type === "short" && <Input value={value ?? ""} onChange={(e) => onChange(e.target.value)} spellCheck={spellcheck} autoComplete="off" data-answer-zone="" data-testid={`exam-question-${i}-input`} />}
-      {q.type === "long" && <RichEditor value={value} onChange={onChange} spellcheck={spellcheck} allowPaste={allowPaste} antidote={antidote} minHeight={160} testId={`exam-question-${i}-editor`} />}
+      {q.type === "long" && <RichEditor value={value} onChange={onChange} spellcheck={spellcheck} spellLanguage={spellLanguage} allowPaste={allowPaste} antidote={antidote} minHeight={160} testId={`exam-question-${i}-editor`} />}
     </div>
   </div>
 );
 
 export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob, fetchExtraBlob, annotations, setAnnotations, extraWork = {}, setExtraWork, desktopTools, onEvent }) => {
   const sc = exam.settings.browser_spellcheck;
+  const sl = exam.settings.spell_language || "fr-CA";
   const tools = exam.settings.allowed_tools || [];
   const allowPaste = tools.some((t) => ["antidote", "wordq", "lexibar"].includes(t));
   const antidote = tools.includes("antidote") ? {
@@ -66,7 +67,7 @@ export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob,
   const hasDoc = (!!exam.file && !inline) || (!exam.file && extras.length > 0);
   const split = hasDoc && exam.exam_type === "document";
   const docHeight = split ? "calc(100vh - 190px)" : "60vh";
-  const tabs = (children, height) => <DocTabs primary={exam.file} extras={extras} fetchExtra={fetchExtraBlob} selectable={allowPaste} height={height} editable={inline} extraWork={extraWork} onWork={setExtraWork} readAloud={exam.settings.pdf_read_aloud !== false} editorProps={{ spellcheck: sc, allowPaste, antidote }}>{children}</DocTabs>;
+  const tabs = (children, height) => <DocTabs primary={exam.file} extras={extras} fetchExtra={fetchExtraBlob} selectable={allowPaste} height={height} editable={inline} extraWork={extraWork} onWork={setExtraWork} readAloud={exam.settings.pdf_read_aloud !== false} editorProps={{ spellcheck: sc, spellLanguage: sl, allowPaste, antidote }}>{children}</DocTabs>;
   const essayBlock = hasEssay && (
     <div className="rounded-xl border border-slate-200 bg-white p-6" data-testid="exam-essay-block">
       <div className="mb-2 flex justify-end">
@@ -75,7 +76,7 @@ export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob,
         </button>
       </div>
       {exam.writing_prompt && <p className="mb-4 whitespace-pre-wrap font-medium text-slate-900">{exam.writing_prompt}</p>}
-      <RichEditor value={essay} onChange={setEssay} spellcheck={sc} allowPaste={allowPaste} antidote={antidote} minHeight={exam.exam_type === "redaction" || inline ? 480 : 300} testId="exam-rich-editor" />
+      <RichEditor value={essay} onChange={setEssay} spellcheck={sc} spellLanguage={sl} allowPaste={allowPaste} antidote={antidote} minHeight={exam.exam_type === "redaction" || inline ? 480 : 300} testId="exam-rich-editor" />
       <p className="mt-2 text-right text-xs text-slate-500" data-testid="essay-word-count">{wordCount(essay)} mots</p>
     </div>
   );
@@ -87,7 +88,7 @@ export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob,
         {hasDoc && <div className={split ? "lg:sticky lg:top-24 lg:self-start" : ""}>{tabs(exam.file ? <DocumentViewer file={exam.file} fetchBlob={fetchBlob} height={docHeight} selectable={allowPaste} /> : null, docHeight)}</div>}
         <div className="space-y-6">
           {exam.questions.map((q, i) => (
-            <QuestionBlock key={q.id} q={q} i={i} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} spellcheck={sc} allowPaste={allowPaste} antidote={antidote} />
+            <QuestionBlock key={q.id} q={q} i={i} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} spellcheck={sc} spellLanguage={sl} allowPaste={allowPaste} antidote={antidote} />
           ))}
           {hasEssay && (inline && !inlinePdf ? tabs(essayBlock, "75vh") : essayBlock)}
         </div>
