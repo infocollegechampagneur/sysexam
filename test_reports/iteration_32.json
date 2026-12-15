@@ -1,0 +1,26 @@
+{
+  "summary": "Frontend-only test of the new Word-like Tiptap ribbon (Accueil / Insertion) on the teacher's 'Aperçu élève' page (/enseignant/examens/40ffae6b-.../apercu), logged in as admin. 4 Playwright runs, real clicks. Everything requested works, with no page errors: Accueil marks (strong/em/u/s/sub/sup, sub and sup are exclusive, toggle off), text color span (rgb(220,38,38)), multicolor mark highlight (#fef08a), 'Effacer la mise en forme' removes all marks, indent margin-left 2em/4em and outdent back to none, nested list via indent, text-align center/right/justify/left, Interligne 2 sets line-height:2 and empty value unsets it, indent + line-height + align combined on one paragraph. Font family/size with a selection wrap a span with font-family/font-size; with caret only they change the EditorContent default style and persist to localStorage. Insertion: 3x3 table with header row (3 th), +/- ligne and +/- colonne change counts correctly, Supprimer le tableau works, table buttons are disabled outside a table and enabled inside, hr inserted, Titre toggles h2 on and off, editor focus kept after switching tabs. Annuler/Retablir work. Regression: /examen without a session redirects to the student join page ('/') with no JS errors. A full student join was not done because it would create session data.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Ribbon font selects", "issue": "Edge case, low impact: if the font/size select is changed within a few ms of making a selection (before ProseMirror handles selectionchange), withSel sees an empty selection and changes the editor-wide default instead of the selection. Only seen with programmatic select_option immediately after Shift+Home. Real mouse clicks (onMouseDown -> remember) and a 300ms delay both work correctly. Not a user-facing bug in practice.", "selector": "[data-testid='exam-rich-editor-font-family']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Aperçu élève editor ribbon", "issues": ["At the default ~660px editor width the Accueil toolbar wraps onto 2 rows (Police group on one row, Paragraphe + Edition on the next). Acceptable, but the group separators look uneven when wrapped."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Ribbon: history grouping (newGroupDelay) can make one Annuler undo several quick actions. This is standard ProseMirror behaviour; just noting it.",
+    "Interligne select: when the caret is in a table cell paragraph, the value comes from getAttributes('paragraph'), so it works. When the caret is in a heading it falls back to heading.lineHeight. OK.",
+    "Console shows 2x 401 for the pre-login /api/auth/me check on /connexion. This is expected and harmless."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (not requested)", "frontend": "100% of the requested checks (40/40 assertions pass with realistic timing)"},
+  "seed_data_creation": "None. The preview page saves nothing.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Editor testId on the preview page is 'exam-rich-editor' (ribbon 'exam-rich-editor-ribbon', tabs '-tab-accueil'/'-tab-insertion', selects '-font-family', '-font-size', '-line-height', color '-color' / '-color-dc2626', highlight '-highlight' / '-highlight-fef08a'). Buttons are 'editor-btn-<slug>'. You can reach the Tiptap editor instance with document.querySelector('.ProseMirror').editor. Add about 300ms after keyboard selection before select_option. Clear localStorage 'monexam_editor_font' before font tests."
+}

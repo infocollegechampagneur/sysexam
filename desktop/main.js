@@ -322,7 +322,7 @@ ipcMain.handle("close-forbidden", async () => {
 function bringToFront(exePath, extraNames = []) {
   const name = path.basename(exePath, path.extname(exePath));
   const dir = path.dirname(exePath).replace(/'/g, "''");
-  const names = [name, ...extraNames].map((n) => `'${n.replace(/\.exe$/i, "").replace(/'/g, "''")}'`).join(",");
+  const names = [name, ...extraNames].map((n) => `'${n.toLowerCase().replace(/\.exe$/i, "").replace(/'/g, "''")}'`).join(",");
   const ps = `$ErrorActionPreference='SilentlyContinue'; Add-Type @'
 using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
 public class W { public delegate bool EnumProc(IntPtr h, IntPtr l); [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid); [DllImport("user32.dll")] public static extern int GetWindowTextLength(IntPtr h); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f); [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
