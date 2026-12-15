@@ -23,6 +23,16 @@ const AnnotationBox = ({ a, pageW, readOnly, onChange, onDelete, onDragStart, id
         spellCheck={false} placeholder="Écrivez ici…" data-testid={`annotation-input-${idx}`}
         className="block w-full resize-none overflow-hidden rounded-sm border border-dashed border-blue-400 bg-blue-50/40 px-[3px] py-[2px] text-blue-800 outline-none focus:border-blue-700 focus:bg-white/80"
         style={{ fontSize: "inherit", lineHeight: "inherit" }} />
+      <div onPointerDown={(e) => {
+          e.preventDefault(); e.stopPropagation();
+          const startX = e.clientX; const startW = a.w; const pageEl = ref.current?.closest("[data-page]"); const pw = pageEl ? pageEl.getBoundingClientRect().width : pageW;
+          const move = (ev) => onChange({ ...a, w: Math.max(0.1, Math.min(1 - a.x - 0.01, startW + (ev.clientX - startX) / pw)) });
+          const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+          window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+        }}
+        className="absolute -right-1.5 top-0 h-full w-3 cursor-ew-resize opacity-0 group-focus-within:opacity-100 group-hover:opacity-100" title="Ajuster la largeur" data-testid={`annotation-resize-${idx}`}>
+        <div className="mx-auto mt-1 h-5 w-1.5 rounded bg-blue-700" />
+      </div>
     </div>
   );
 };
@@ -164,7 +174,8 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
   const addAt = (e, page) => {
     if (mode !== "text" || readOnly) return;
     const r = e.currentTarget.getBoundingClientRect();
-    onChange([...annotations, { id: uid(), page, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, w: 0.42, fs: 0.018, text: "" }]);
+    const x = (e.clientX - r.left) / r.width;
+    onChange([...annotations, { id: uid(), page, x, y: (e.clientY - r.top) / r.height, w: Math.max(0.2, Math.min(0.95 - x, 0.92)), fs: 0.018, text: "" }]);
     setMode(null);
   };
 
