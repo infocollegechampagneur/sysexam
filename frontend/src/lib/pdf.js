@@ -52,7 +52,7 @@ function readingOrder(items) {
   const horiz = [];
   const other = [];
   for (const it of items) {
-    if (it.str === undefined) continue;
+    if (it.str === undefined || !it.str.trim()) continue;
     const [a, b, c, d, x, y] = it.transform;
     const fh = Math.hypot(c, d) || Math.hypot(a, b) || 1;
     (Math.abs(b) < 0.01 && Math.abs(c) < 0.01 ? horiz : other).push({ it, x, y, fh });
@@ -64,11 +64,35 @@ function readingOrder(items) {
     if (line && Math.abs(line.y - w.y) < Math.min(line.fh, w.fh) * 0.6) line.words.push(w);
     else lines.push({ y: w.y, fh: w.fh, words: [w] });
   }
-  const out = [];
+  // Colonnes : une ligne est coupée en segments quand un grand espace horizontal la traverse (gouttière),
+  // puis chaque segment rejoint le bloc (colonne) aligné au-dessus de lui. Les blocs sont lus l'un après l'autre.
+  const blocks = [];
   for (const line of lines) {
     line.words.sort((p, q) => p.x - q.x);
-    line.words.forEach((w, i) => out.push({ ...w.it, hasEOL: i === line.words.length - 1 }));
+    const segs = [];
+    for (const w of line.words) {
+      const seg = segs[segs.length - 1];
+      const wid = (w.it.width || 0);
+      if (seg && w.x - seg.right > Math.max(seg.fh, w.fh) * 1.6) segs.push({ left: w.x, right: w.x + wid, fh: w.fh, y: w.y, words: [w] });
+      else if (seg) { seg.right = Math.max(seg.right, w.x + wid); seg.words.push(w); }
+      else segs.push({ left: w.x, right: w.x + wid, fh: w.fh, y: w.y, words: [w] });
+    }
+    for (const seg of segs) {
+      let best = null;
+      for (const bl of blocks) {
+        const gap = bl.bottom - seg.y;
+        if (gap < 0 || gap > Math.max(bl.fh, seg.fh) * 2.6) continue;
+        const ov = Math.min(bl.right, seg.right) - Math.max(bl.left, seg.left);
+        const aligned = Math.abs(bl.left - seg.left) < seg.fh * 2 || ov >= 0.6 * Math.max(bl.right - bl.left, seg.right - seg.left);
+        if (ov > 0 && aligned && (!best || gap < best.gap)) best = { bl, gap };
+      }
+      if (best) { const bl = best.bl; bl.bottom = seg.y; bl.left = Math.min(bl.left, seg.left); bl.right = Math.max(bl.right, seg.right); bl.fh = seg.fh; bl.segs.push(seg); }
+      else blocks.push({ top: seg.y, bottom: seg.y, left: seg.left, right: seg.right, fh: seg.fh, segs: [seg] });
+    }
   }
+  blocks.sort((p, q) => (Math.abs(p.top - q.top) < Math.max(p.fh, q.fh) ? p.left - q.left : q.top - p.top));
+  const out = [];
+  for (const bl of blocks) for (const seg of bl.segs) seg.words.forEach((w, i) => out.push({ ...w.it, hasEOL: i === seg.words.length - 1 }));
   for (const w of other) out.push({ ...w.it, hasEOL: true });
   return out;
 }
