@@ -11,8 +11,9 @@ try { external = JSON.parse(fs.readFileSync(EXTERNAL_CONFIG, "utf8")); } catch (
 const config = { ...packaged, ...external, tools: { ...packaged.tools, ...(external.tools || {}) } };
 
 if (config.accessibility !== false) { if (typeof config.accessibilityMode === "string" && config.accessibilityMode) app.commandLine.appendSwitch("force-renderer-accessibility", config.accessibilityMode); else app.commandLine.appendSwitch("force-renderer-accessibility"); }
-if (config.uia === true) app.commandLine.appendSwitch("enable-features", "UiaProvider");
-if (config.uia === false) app.commandLine.appendSwitch("disable-features", "UiaProvider");
+function addFeature(sw, name) { const cur = app.commandLine.getSwitchValue(sw); app.commandLine.appendSwitch(sw, cur ? `${cur},${name}` : name); }
+if (config.uia === true) addFeature("enable-features", "UiaProvider");
+if (config.uia === false) addFeature("disable-features", "UiaProvider");
 
 const APP_URL = process.env.MONEXAM_URL || config.appUrl;
 const LOG_FILE = path.join(app.getPath("userData"), "monexam.log");
