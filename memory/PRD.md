@@ -255,3 +255,4 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 
 ## 2026-06 — Lexibar (desktop 1.3.8)
 - main.js : `--force-renderer-accessibility`, `enable-features=UiaProvider`, `app.setAccessibilitySupportEnabled(true)` → l'arbre d'accessibilité Chromium est exposé à Lexibar (prédiction + lecture). config.json : processus et chemins de recherche Lexibar élargis (Haylem*, Program Files (x86)\*, LOCALAPPDATA\Programs\*). package.json 1.3.8. Aucun changement à l'auto-update (toujours désactivé) : 1.3.7 continue de fonctionner.
+- Lexibar 1.3.11 : findExe/discover excluent les désinstalleurs (NOT_APP regex) et préfèrent les exe portant le nom du processus ; UiaProvider retiré (plantage au démarrage en 1.3.9/1.3.10) ; `"accessibility": false` dans ProgramData config.json désactive le forçage.

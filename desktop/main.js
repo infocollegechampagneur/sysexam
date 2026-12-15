@@ -350,9 +350,15 @@ function globOne(pattern) {
   }
   return candidates.filter((c) => { try { return fs.statSync(c).isFile(); } catch (e) { return false; } }).sort((a, b) => path.basename(a).length - path.basename(b).length || b.localeCompare(a));
 }
+const NOT_APP = /unins|uninst|setup|install|update|upgrade|crash|helper|report|repair|remove|maint/i;
 function findExe(tool, id) {
   const patterns = [...(extraToolPaths[id] || []), ...(tool.search || []), ...(tool.paths || [])];
-  for (const p of patterns) { const hits = globOne(p); if (hits.length) return hits[0]; }
+  const names = toolProcesses(tool).map((p) => p.replace(/\.exe$/i, ""));
+  for (const p of patterns) {
+    const hits = globOne(p).filter((h) => !NOT_APP.test(path.basename(h)));
+    if (!hits.length) continue;
+    return hits.find((h) => names.some((n) => path.basename(h).toLowerCase().startsWith(n))) || hits.find((h) => names.some((n) => path.basename(h).toLowerCase().includes(n))) || hits[0];
+  }
   if (id && registryHits[id] === undefined) registryHits[id] = null;
   return registryHits[id] || null;
 }
@@ -373,7 +379,7 @@ foreach ($d in @("$env:ProgramData\\Microsoft\\Windows\\Start Menu\\Programs","$
 $found | Where-Object { $_ -and $_.ToLower().EndsWith('.exe') -and (Test-Path $_) -and ($_.ToLower() -notmatch 'unins|setup|update|crash|helper|report') } | Select-Object -Unique`;
   return new Promise((resolve) => execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-Command", ps], { windowsHide: true, timeout: 20000 }, (err, out) => {
     const hits = String(out || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-    const pick = hits.find((h) => names.some((n) => path.basename(h).toLowerCase().includes(n))) || hits[0] || null;
+    const pick = hits.filter((h) => !NOT_APP.test(path.basename(h))).find((h) => names.some((n) => path.basename(h).toLowerCase().includes(n))) || null;
     log(`discover ${id}: ${err ? "erreur" : hits.length + " candidat(s)"} → ${pick || "aucun"}`);
     resolve(pick);
   }));

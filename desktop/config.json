@@ -129,9 +129,6 @@
       "autoLaunch": true,
       "search": [
         "C:\\Program Files\\LexibarLP5X\\Lexibar*.exe",
-        "C:\\Program Files\\LexibarLP5X\\*.exe",
-        "C:\\Program Files (x86)\\LexibarLP5X\\*.exe",
-        "C:\\ProgramData\\Haylem\\Lexibar*\\*.exe",
         "C:\\Program Files (x86)\\LexibarLP5X\\Lexibar*.exe",
         "C:\\Program Files\\Lexibar*\\Lexibar*.exe",
         "C:\\Program Files (x86)\\Lexibar*\\Lexibar*.exe",
@@ -143,14 +140,14 @@
         "%APPDATA%\\Haylem\\Lexibar*\\Lexibar*.exe",
         "C:\\ProgramData\\Haylem\\Lexibar*\\Lexibar*.exe",
         "C:\\Program Files*\\*\\Lexibar*.exe",
-        "C:\\\\Program Files\\\\Haylem*\\\\*\\\\Lexibar*.exe",
-        "C:\\\\Program Files (x86)\\\\Haylem*\\\\*\\\\Lexibar*.exe",
-        "C:\\\\Program Files (x86)\\\\*\\\\Lexibar*.exe",
-        "C:\\\\Program Files*\\\\*\\\\*\\\\Lexibar*.exe",
-        "%LOCALAPPDATA%\\\\Programs\\\\*\\\\Lexibar*.exe",
-        "%LOCALAPPDATA%\\\\*\\\\*\\\\Lexibar*.exe",
-        "%APPDATA%\\\\*\\\\Lexibar*.exe",
-        "C:\\\\ProgramData\\\\*\\\\Lexibar*.exe"
+        "C:\\Program Files\\Haylem*\\*\\Lexibar*.exe",
+        "C:\\Program Files (x86)\\Haylem*\\*\\Lexibar*.exe",
+        "C:\\Program Files (x86)\\*\\Lexibar*.exe",
+        "C:\\Program Files*\\*\\*\\Lexibar*.exe",
+        "%LOCALAPPDATA%\\Programs\\*\\Lexibar*.exe",
+        "%LOCALAPPDATA%\\*\\*\\Lexibar*.exe",
+        "%APPDATA%\\*\\Lexibar*.exe",
+        "C:\\ProgramData\\*\\Lexibar*.exe"
       ]
     }
   }
