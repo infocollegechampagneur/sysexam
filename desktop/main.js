@@ -10,7 +10,9 @@ let external = {};
 try { external = JSON.parse(fs.readFileSync(EXTERNAL_CONFIG, "utf8")); } catch (e) { external = {}; }
 const config = { ...packaged, ...external, tools: { ...packaged.tools, ...(external.tools || {}) } };
 
-if (config.accessibility !== false) app.commandLine.appendSwitch("force-renderer-accessibility");
+if (config.accessibility !== false) { if (typeof config.accessibilityMode === "string" && config.accessibilityMode) app.commandLine.appendSwitch("force-renderer-accessibility", config.accessibilityMode); else app.commandLine.appendSwitch("force-renderer-accessibility"); }
+if (config.uia === true) app.commandLine.appendSwitch("enable-features", "UiaProvider");
+if (config.uia === false) app.commandLine.appendSwitch("disable-features", "UiaProvider");
 
 const APP_URL = process.env.MONEXAM_URL || config.appUrl;
 const LOG_FILE = path.join(app.getPath("userData"), "monexam.log");
@@ -459,7 +461,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
-    try { if (config.accessibility !== false) app.setAccessibilitySupportEnabled(true); log(`accessibilité (Lexibar/WordQ) : ${app.isAccessibilitySupportEnabled() ? "activée" : "inactive"}`); } catch (e) { log(`accessibilité: ${e.message}`); }
+    try { if (config.accessibility !== false) app.setAccessibilitySupportEnabled(true); log(`accessibilité (Lexibar/WordQ) : ${app.isAccessibilitySupportEnabled() ? "activée" : "inactive"} ; UIA : ${config.uia === true ? "forcé" : config.uia === false ? "désactivé" : "défaut Chromium"} ; exe : ${path.basename(process.execPath)}`); } catch (e) { log(`accessibilité: ${e.message}`); }
     createWindow(); setupAutoUpdate();
     const { powerMonitor } = require("electron");
     const back = (ev) => { if (locked) { log(`${ev} → retour à l'examen`); setTimeout(() => reclaimFocus(ev), 200); setTimeout(reassertKiosk, 1200); } };
