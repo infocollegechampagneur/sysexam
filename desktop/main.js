@@ -170,7 +170,7 @@ function createWindow() {
     log(`did-fail-load ${code} ${desc} ${url}`);
     win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(`<html><body style="font-family:Segoe UI,Arial;display:grid;place-items:center;height:100vh;margin:0;background:#f8fafc;color:#0f172a"><div style="text-align:center;max-width:460px"><h2>Site inaccessible</h2><p>${desc} (${code})<br><small>${url}</small></p><p>Vérifiez la connexion Internet ou le DNS du poste, puis appuyez sur <b>F5</b> ou <b>Ctrl+R</b> pour réessayer.</p></div></body></html>`)}`);
   });
-  win.webContents.on("console-message", (e, level, message) => { if (level >= 2) log(`console: ${message}`); });
+  win.webContents.on("console-message", (e, level, message) => { const lv = e && e.level !== undefined ? e.level : level; const msg = e && e.message !== undefined ? e.message : message; if (lv >= 2 || lv === "warning" || lv === "error") log(`console: ${msg}`); });
   win.webContents.on("did-navigate", (e, url) => log(`navigate ${url}`));
 
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith(APP_ORIGIN)) e.preventDefault(); });
