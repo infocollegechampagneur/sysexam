@@ -148,6 +148,7 @@ export function useAntiCheat({ active, settings, onEvent }) {
     graceRef.current = Date.now() + 3000;
     const w = Math.min(760, window.screen.availWidth / 2);
     popupRef.current = window.open(tool.url, `outil_${tool.id}`, `popup=yes,width=${w},height=${window.screen.availHeight - 80},left=${window.screen.availWidth - w},top=0`);
+    try { popupRef.current?.focus(); } catch (e) { /* popup bloqué */ }
     setToolOpen(tool.id);
     onEventRef.current("tool_focus", `Ouverture de l'outil autorisé : ${tool.label}`);
     const iv = setInterval(() => {

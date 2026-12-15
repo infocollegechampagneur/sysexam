@@ -41,6 +41,15 @@ function isSelf(name, exePath) { return (exePath && exePath.toLowerCase() === SE
 function allowedProcesses() {
   return lockTools.flatMap((id) => toolProcesses((config.tools || {})[id] || {})).map((p) => p.replace(/\.exe$/i, ""));
 }
+function allowedDirs() {
+  return lockTools.map((id) => { const t = (config.tools || {})[id]; const exe = t && findExe(t, id); return exe ? path.dirname(exe).toLowerCase() : null; }).filter(Boolean);
+}
+function isAllowedForeground(fg, fgPath) {
+  if (!fg) return false;
+  if (allowedProcesses().some((p) => fg === p || fg.startsWith(p))) return true;
+  const dir = (fgPath || "").toLowerCase();
+  return !!dir && allowedDirs().some((d) => dir.startsWith(d));
+}
 
 let refocusing = false;
 let keyHook = null;
@@ -77,6 +86,15 @@ public class T { [DllImport("user32.dll")] public static extern IntPtr FindWindo
   execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps], { windowsHide: true, timeout: 10000 }, (err) => log(`barre des tâches restaurée${err ? ` (erreur: ${(err.message || "").split("\n")[0]})` : ""}`));
 }
 
+function hideTaskbar() {
+  if (process.platform !== "win32" || !locked) return;
+  const ps = `Add-Type @'
+using System; using System.Runtime.InteropServices;
+public class T2 { [DllImport("user32.dll")] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); }
+'@; $t=[T2]::FindWindow('Shell_TrayWnd',$null); if($t -ne [IntPtr]::Zero){[T2]::ShowWindow($t,0)|Out-Null}; $s=[IntPtr]::Zero; while(($s=[T2]::FindWindowEx([IntPtr]::Zero,$s,'Shell_SecondaryTrayWnd',$null)) -ne [IntPtr]::Zero){[T2]::ShowWindow($s,0)|Out-Null}`;
+  execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps], { windowsHide: true, timeout: 10000 }, () => {});
+}
+
 function stopKeyHook() {
   if (keyHook) {
     const c = keyHook; keyHook = null;
@@ -106,8 +124,7 @@ async function reclaimFocus(reason) {
       if (!locked || win.isDestroyed()) return;
       if (win.isFocused()) { log(`focus déjà revenu à l'examen (${reason})`); return; }
       if (fg && isSelf(fg, fgPath)) { log(`avant-plan = examen (${fg}), rien à faire`); return; }
-      const ok = allowedProcesses().some((p) => fg === p || fg.startsWith(p));
-      if (ok) { log(`focus laissé à ${fg} (outil permis)`); return; }
+      if (isAllowedForeground(fg, fgPath)) { log(`focus laissé à ${fg} (outil permis ou sa configuration)`); return; }
       log(`focus perdu (${reason}) vers "${fg || "?"}" → rappel de la fenêtre d'examen`);
     } else log(`focus perdu (${reason}) → rappel de la fenêtre d'examen`);
     if (win.isMinimized()) win.restore();
@@ -225,6 +242,7 @@ function createWindow() {
 ipcMain.handle("set-lockdown", (_e, on, opts = {}) => {
   locked = !!on;
   lockTools = locked ? (opts.desktopTools || []) : [];
+  if (!locked) restoreKeyboard();
   applyLock();
   BrowserWindow.getAllWindows().filter((w) => w !== win).forEach((w) => { w.setAlwaysOnTop(locked, "screen-saver"); w.setContentProtection(win.isContentProtected ? win.isContentProtected() : locked); });
   return locked;
@@ -301,13 +319,29 @@ ipcMain.handle("close-forbidden", async () => {
   return { closed: results.filter(Boolean), remaining: await scanForbidden() };
 });
 
-function bringToFront(exePath) {
+function bringToFront(exePath, extraNames = []) {
   const name = path.basename(exePath, path.extname(exePath));
-  const ps = `$deadline=(Get-Date).AddSeconds(8); do { $p=Get-Process -Name '${name}' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1; if ($p) { break }; Start-Sleep -Milliseconds 400 } while ((Get-Date) -lt $deadline); if ($p) { Add-Type @'
-using System; using System.Runtime.InteropServices;
-public class W { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); }
-'@; [W]::ShowWindow($p.MainWindowHandle, 9) | Out-Null; [W]::SetForegroundWindow($p.MainWindowHandle) | Out-Null; 'ok' } else { 'nowindow' }`;
-  return new Promise((resolve) => execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-Command", ps], { windowsHide: true, timeout: 12000 }, (err, out) => { log(`bringToFront ${name}: ${err ? "échec" : String(out).trim()}`); resolve(!err); }));
+  const dir = path.dirname(exePath).replace(/'/g, "''");
+  const names = [name, ...extraNames].map((n) => `'${n.replace(/\.exe$/i, "").replace(/'/g, "''")}'`).join(",");
+  const ps = `$ErrorActionPreference='SilentlyContinue'; Add-Type @'
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+public class W { public delegate bool EnumProc(IntPtr h, IntPtr l); [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid); [DllImport("user32.dll")] public static extern int GetWindowTextLength(IntPtr h); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f); [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+  public static List<IntPtr> Find(HashSet<uint> pids) { var r = new List<IntPtr>(); EnumWindows((h, l) => { uint pid; GetWindowThreadProcessId(h, out pid); if (pids.Contains(pid) && IsWindowVisible(h) && GetWindowTextLength(h) > 0) r.Add(h); return true; }, IntPtr.Zero); return r; }
+  public static bool Force(IntPtr h) { if (IsIconic(h)) ShowWindow(h, 9); uint fp; uint ft = GetWindowThreadProcessId(GetForegroundWindow(), out fp); uint me = GetCurrentThreadId(); AttachThreadInput(me, ft, true); keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); bool ok = SetForegroundWindow(h); AttachThreadInput(me, ft, false); return ok; }
+}
+'@
+$deadline=(Get-Date).AddSeconds(8); $dir='${dir}'.ToLower(); $hs=$null
+do {
+  $procs = @(Get-Process | Where-Object { (@(${names}) -contains $_.ProcessName.ToLower()) -or ([string]$_.Path).ToLower().StartsWith($dir) })
+  if ($procs.Count -gt 0) { $set = New-Object 'System.Collections.Generic.HashSet[uint32]'; foreach ($p in $procs) { [void]$set.Add([uint32]$p.Id) }; $hs = [W]::Find($set); if ($hs.Count -gt 0) { break } }
+  Start-Sleep -Milliseconds 400
+} while ((Get-Date) -lt $deadline)
+if ($hs -and $hs.Count -gt 0) { $ok=$false; foreach ($h in $hs) { if ([W]::Force($h)) { $ok=$true } }; if ($ok) { 'ok' } else { 'refused' } } elseif ($procs -and $procs.Count -gt 0) { 'nowindow' } else { 'noprocess' }`;
+  return new Promise((resolve) => execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps], { windowsHide: true, timeout: 14000 }, (err, out) => {
+    const res = err ? "error" : String(out || "").trim().split(/\r?\n/).pop();
+    log(`bringToFront ${name}: ${res}`);
+    resolve(res);
+  }));
 }
 
 ipcMain.handle("check-local-exit", (_e, code) => !!config.emergencyCode && String(code).trim() === String(config.emergencyCode));
@@ -419,6 +453,14 @@ ipcMain.handle("tools-installed", async () => {
   return out;
 });
 
+async function focusToolWindows(id, tool, exe) {
+  const wasOnTop = win.isAlwaysOnTop();
+  if (wasOnTop) win.setAlwaysOnTop(false);
+  const res = await bringToFront(exe, toolProcesses(tool));
+  if (locked) [800, 2500].forEach((ms) => setTimeout(hideTaskbar, ms));
+  return res;
+}
+
 ipcMain.handle("launch-tool", async (_e, id) => {
   const tool = (config.tools || {})[id];
   if (!tool) return { ok: false, reason: "Outil inconnu" };
@@ -428,9 +470,7 @@ ipcMain.handle("launch-tool", async (_e, id) => {
   log(`launch-tool ${id}: ${exe}`);
   const err = await shell.openPath(exe);
   if (err) return { ok: false, reason: err };
-  const wasOnTop = win.isAlwaysOnTop();
-  if (wasOnTop) win.setAlwaysOnTop(false);
-  bringToFront(exe).then(() => { if (wasOnTop && locked) setTimeout(() => win.setAlwaysOnTop(false), 0); if (locked && ["wordq", "lexibar"].includes(id)) [1200, 2500].forEach((ms) => setTimeout(reassertKiosk, ms)); });
+  focusToolWindows(id, tool, exe);
   return { ok: true, path: exe };
 });
 
@@ -438,13 +478,49 @@ ipcMain.handle("focus-tool", async (_e, id) => {
   const tool = (config.tools || {})[id];
   const exe = tool && findExe(tool, id);
   if (!exe) return false;
-  if (win.isAlwaysOnTop()) win.setAlwaysOnTop(false);
-  return bringToFront(exe);
+  const res = await focusToolWindows(id, tool, exe);
+  if (res === "ok") return true;
+  log(`focus-tool ${id}: ${res} → relance du programme`);
+  const err = await shell.openPath(exe);
+  if (!err) focusToolWindows(id, tool, exe);
+  return !err;
 });
+
+const KEYBOARDS = [["00000c0c", "Français (Canada)"], ["00011009", "Canadien multilingue (CSA)"], ["00000409", "Anglais (États-Unis)"], ["0000040c", "Français (France)"], ["00001009", "Anglais (Canada)"]];
+let initialKlid = null;
+function hwnd() { try { const b = win.getNativeWindowHandle(); return b.length >= 8 ? b.readBigUInt64LE(0).toString() : String(b.readUInt32LE(0)); } catch (e) { return "0"; } }
+function currentKlid() {
+  const ps = `$ErrorActionPreference='SilentlyContinue'; $l=Get-WinUserLanguageList; if ($l -and $l[0].InputMethodTips.Count -gt 0) { ($l[0].InputMethodTips[0] -split ':')[1] }`;
+  return new Promise((resolve) => execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-Command", ps], { windowsHide: true, timeout: 8000 }, (err, out) => {
+    const k = String(out || "").trim().toLowerCase();
+    resolve(!err && /^[0-9a-f]{8}$/.test(k) ? k : null);
+  }));
+}
+function setKlid(klid) {
+  if (!/^[0-9a-f]{8}$/i.test(klid)) return Promise.resolve(false);
+  const ps = `Add-Type @'
+using System; using System.Runtime.InteropServices;
+public class K2 { [DllImport("user32.dll")] public static extern IntPtr LoadKeyboardLayout(string k, uint f); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); }
+'@; $hkl=[K2]::LoadKeyboardLayout('${klid}', 1); if ($hkl -eq [IntPtr]::Zero) { 'fail' } else { [K2]::PostMessage([IntPtr]${hwnd()}, 0x50, [IntPtr]::Zero, $hkl) | Out-Null; 'ok' }`;
+  return new Promise((resolve) => execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-Command", ps], { windowsHide: true, timeout: 8000 }, (err, out) => { const ok = !err && /ok/.test(String(out)); log(`clavier ${klid}: ${ok ? "ok" : "échec"}`); resolve(ok); }));
+}
+ipcMain.handle("keyboard-layouts", async () => {
+  if (process.platform !== "win32") return { layouts: [], current: null };
+  if (initialKlid === null) initialKlid = (await currentKlid()) || "";
+  return { layouts: KEYBOARDS.map(([id, label]) => ({ id, label })), current: initialKlid || null };
+});
+ipcMain.handle("set-keyboard", async (_e, klid) => {
+  if (process.platform !== "win32") return false;
+  if (initialKlid === null) initialKlid = (await currentKlid()) || "";
+  const ok = await setKlid(String(klid));
+  if (ok) setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.focus(); }, 100);
+  return ok;
+});
+function restoreKeyboard() { if (initialKlid) { const k = initialKlid; initialKlid = null; setKlid(k); } }
 
 ipcMain.handle("machine-info", () => ({ hostname: os.hostname(), user: (os.userInfo().username || ""), app_version: app.getVersion(), os: `${os.type()} ${os.release()}` }));
 
-ipcMain.handle("quit-app", () => { log("quit-app demandé après remise"); locked = false; lockTools = []; globalShortcut.unregisterAll(); stopKeyHook(); setTimeout(() => app.quit(), 200); return true; });
+ipcMain.handle("quit-app", () => { log("quit-app demandé après remise"); restoreKeyboard(); locked = false; lockTools = []; globalShortcut.unregisterAll(); stopKeyHook(); setTimeout(() => app.quit(), 200); return true; });
 
 function setupAutoUpdate() {
   if (!app.isPackaged || config.autoUpdate !== true) return log("mise à jour automatique désactivée (distribution par GPO)");

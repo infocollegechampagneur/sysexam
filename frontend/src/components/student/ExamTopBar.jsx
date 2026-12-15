@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { HelpButton } from "@/components/student/HelpButton";
+import { KeyboardPicker } from "@/components/student/KeyboardPicker";
 import { TOOLS } from "@/lib/tools";
 
 export const ExamTopBar = ({ exam, session, deadline, offsetMs, savedAt, violations, limit, desktopTools, onTool, onSubmit, submitting, onExpire, paused, unanswered = 0, essayWords = null, sapi, helpPending, onHelpChange }) => {
@@ -20,9 +21,9 @@ export const ExamTopBar = ({ exam, session, deadline, offsetMs, savedAt, violati
               <Globe className="mr-1 h-3.5 w-3.5" />{t.label}
             </Button>
           ) : desktopTools?.desktop ? (
-            <Button key={t.id} size="sm" variant="outline" onClick={() => t.id === "antidote" ? toast.info("Antidote : cliquez sur le bouton vert « Corriger avec Antidote » dans la barre de votre zone de réponse. Le correcteur s'ouvre avec votre texte et applique les corrections directement.", { duration: 10000 }) : desktopTools.launch(t.id)} className="h-8 border-slate-600 bg-slate-900 text-slate-100 hover:bg-slate-800 hover:text-white" title={desktopTools.running.includes(t.id) ? (t.id === "antidote" ? "Agent Antidote actif — Ctrl+C+C sur le texte" : "Ouvert — cliquer pour le mettre à l'avant-plan") : (t.id === "antidote" ? "Comment corriger avec Antidote" : "Cliquer pour ouvrir")} data-testid={`tool-launch-${t.id}`}>
+            <Button key={t.id} size="sm" variant="outline" onClick={() => t.id === "antidote" ? toast.info("Antidote : cliquez sur le bouton vert « Corriger avec Antidote » dans la barre de votre zone de réponse. Le correcteur s'ouvre avec votre texte et applique les corrections directement.", { duration: 10000 }) : desktopTools.launch(t.id)} className="h-8 border-slate-600 bg-slate-900 text-slate-100 hover:bg-slate-800 hover:text-white" title={desktopTools.running.includes(t.id) ? (t.id === "antidote" ? "Agent Antidote actif — Ctrl+C+C sur le texte" : "Ouvert — cliquer pour le mettre devant") : (t.id === "antidote" ? "Comment corriger avec Antidote" : "Cliquer pour ouvrir")} data-testid={`tool-launch-${t.id}`}>
               <span className={`mr-1.5 h-2 w-2 rounded-full ${desktopTools.running.includes(t.id) ? "bg-emerald-400" : "bg-slate-500"}`} />
-              <Monitor className="mr-1 h-3.5 w-3.5" />{t.label}
+              <Monitor className="mr-1 h-3.5 w-3.5" />{t.label}{t.id !== "antidote" && <span className="ml-1 text-[10px] text-slate-400">{desktopTools.running.includes(t.id) ? "· devant" : "· ouvrir"}</span>}
             </Button>
           ) : (
             <span key={t.id} className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-700 px-2.5 text-xs text-slate-300" title="Logiciel permis sur ce poste" data-testid={`tool-badge-${t.id}`}>
@@ -30,6 +31,7 @@ export const ExamTopBar = ({ exam, session, deadline, offsetMs, savedAt, violati
             </span>
           ))}
         </div>
+        {window.monExam?.isDesktop && <KeyboardPicker />}
         <span className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${violations ? "bg-rose-950 text-rose-300" : "bg-slate-800 text-slate-300"}`} data-testid="violations-indicator">
           <ShieldAlert className="h-3.5 w-3.5" />{violations}/{limit ?? exam.settings.max_violations}
         </span>

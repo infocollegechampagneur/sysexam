@@ -80,3 +80,11 @@ h1, h2, h3, h4, .font-display { font-family: "Outfit", sans-serif; }
 .pdf-text-layer.selecting .endOfContent { top: 0; }
 .pdf-text-layer.is-active span { cursor: text; border-radius: 2px; }
 .pdf-text-layer.is-active span:hover { background: rgba(37, 99, 235, 0.14); }
+.ProseMirror table { border-collapse: collapse; margin: 0.8em 0; table-layout: fixed; width: 100%; }
+.ProseMirror td, .ProseMirror th { border: 1px solid #94a3b8; padding: 4px 8px; vertical-align: top; min-width: 3em; position: relative; }
+.ProseMirror th { background: #f1f5f9; font-weight: 600; }
+.ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgba(37, 99, 235, 0.12); pointer-events: none; }
+.ProseMirror hr { border: 0; border-top: 2px solid #cbd5e1; margin: 1em 0; }
+.ProseMirror mark { border-radius: 2px; padding: 0 1px; }
+.doc-html mark { border-radius: 2px; padding: 0 1px; }
+.doc-html hr { border: 0; border-top: 2px solid #cbd5e1; margin: 1em 0; }

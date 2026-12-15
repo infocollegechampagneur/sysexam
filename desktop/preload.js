@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld("monExam", {
   quitApp: () => ipcRenderer.invoke("quit-app"),
   setToolPaths: (paths) => ipcRenderer.invoke("set-tool-paths", paths),
   machineInfo: () => ipcRenderer.invoke("machine-info"),
+  keyboardLayouts: () => ipcRenderer.invoke("keyboard-layouts"),
+  setKeyboard: (klid) => ipcRenderer.invoke("set-keyboard", klid),
   checkLocalExit: (code) => ipcRenderer.invoke("check-local-exit", code),
   onEmergency: (cb) => {
     const h = () => cb();

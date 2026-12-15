@@ -51,10 +51,10 @@ export function useDesktopTools({ active, allowed, onEvent }) {
   const launch = useCallback(async (id) => {
     if (running.includes(id) && window.monExam.focusTool) {
       const ok = await window.monExam.focusTool(id);
-      if (ok) { toast.success(`${label(id)} mis à l'avant-plan.`); return; }
+      if (ok) { toast.success(`${label(id)} est devant vous. S'il pose une question, répondez-y puis revenez à l'examen.`); return; }
     }
     const r = await window.monExam.launchTool(id);
-    if (r.ok) { toast.success(`Ouverture de ${label(id)}…`); onEventRef.current("tool_launch", `A ouvert ${label(id)} depuis l'examen`); }
+    if (r.ok) { toast.success(`Ouverture de ${label(id)}… S'il pose une question (profil, activation), répondez-y puis revenez à l'examen.`, { duration: 7000 }); onEventRef.current("tool_launch", `A ouvert ${label(id)} depuis l'examen`); }
     else toast.error(r.reason || `Impossible d'ouvrir ${label(id)}`);
   }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
 
