@@ -47,6 +47,8 @@ public class Verrou {
       int vk = Marshal.ReadInt32(lParam);
       int flags = Marshal.ReadInt32(lParam, 8);
       string why = Why(vk, flags);
+      int m0 = (int)wParam.ToInt64();
+      if ((flags & 0x10) != 0 && m0 == 0x100) q.Enqueue("INJ vk=" + vk);
       if (why != null) {
         int msg = (int)wParam.ToInt64();
         if (msg == 0x100 || msg == 0x104) { Interlocked.Increment(ref blocked); q.Enqueue("BLOCK " + why); }

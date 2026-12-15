@@ -55,6 +55,7 @@ function startKeyHook() {
     const lines = buf.split(/\r?\n/); buf = lines.pop();
     for (const l of lines) {
       if (l.startsWith("BLOCK ")) { const why = l.slice(6).trim(); log(`verrou clavier: ${why} bloqué`); if (locked && win && !win.isDestroyed()) win.webContents.send("exit-attempt", why); }
+      else if (l.startsWith("INJ ")) { if (config.logInjectedKeys) log(`touche injectée par un logiciel (${l.slice(4).trim()})`); }
       else if (l.trim()) log(`verrou clavier: ${l.trim()}`);
     }
   });
@@ -120,7 +121,9 @@ function applyLock() {
   const onTop = locked && !lockTools.length;
   win.setKiosk(locked);
   win.setAlwaysOnTop(onTop, "screen-saver");
-  win.setContentProtection(locked);
+  const protect = locked && (config.contentProtection === true || (config.contentProtection !== false && !lockTools.length));
+  win.setContentProtection(protect);
+  if (locked) log(`protection de capture d'écran : ${protect ? "active" : "désactivée (logiciel d'aide permis)"}`);
   win.setMinimizable(!locked);
   win.setClosable(!locked);
   win.setSkipTaskbar(locked);
@@ -219,7 +222,7 @@ ipcMain.handle("set-lockdown", (_e, on, opts = {}) => {
   locked = !!on;
   lockTools = locked ? (opts.desktopTools || []) : [];
   applyLock();
-  BrowserWindow.getAllWindows().filter((w) => w !== win).forEach((w) => { w.setAlwaysOnTop(locked, "screen-saver"); w.setContentProtection(locked); });
+  BrowserWindow.getAllWindows().filter((w) => w !== win).forEach((w) => { w.setAlwaysOnTop(locked, "screen-saver"); w.setContentProtection(win.isContentProtected ? win.isContentProtected() : locked); });
   return locked;
 });
 
