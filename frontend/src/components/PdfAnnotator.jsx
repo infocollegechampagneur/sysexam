@@ -37,6 +37,8 @@ const AnnotationBox = ({ a, pageW, readOnly, onChange, onDelete, onDragStart, id
   );
 };
 
+import { InkLayer, PenTools, PEN_COLORS } from "@/components/student/InkLayer";
+
 export const HL_COLORS = [
   { id: "yellow", hex: "#FDE047", label: "Jaune" },
   { id: "green", hex: "#86EFAC", label: "Vert" },
@@ -131,6 +133,7 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
   const [mode, setMode] = useState(null);
   const [draft, setDraft] = useState(null);
   const [hlColor, setHlColor] = useState(HL_COLORS[0].hex);
+  const [penColor, setPenColor] = useState(PEN_COLORS[0][0]);
   const [width, setWidth] = useState(800);
   const [selText, setSelText] = useState("");
   const [speaking, setSpeaking] = useState(false);
@@ -203,7 +206,8 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
   };
 
   const texts = annotations.filter((a) => !a.kind || a.kind === "text");
-  const marks = annotations.length - texts.length;
+  const pens = annotations.filter((a) => a.kind === "pen");
+  const marks = annotations.length - texts.length - pens.length;
   const hasText = pages.some((p) => p.text);
   const clamp = (v) => Math.min(1, Math.max(0, v));
   // Transforme la sélection de texte courante en marques (une par ligne) ; renvoie false s'il n'y a pas de sélection dans le PDF.
@@ -292,8 +296,10 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
             ))}
           </div>
           <ModeBtn m="underline" icon={UnderlineIcon} label="Souligner" testId="annotator-underline-btn" />
+          <span className="mx-1 h-6 w-px bg-slate-200" />
+          <PenTools mode={mode} setMode={setMode} color={penColor} setColor={setPenColor} testId="annotator-pen" />
           <span className="text-xs text-slate-500" data-testid="annotator-counts">
-            {texts.length} zone(s) de texte · {marks} marque(s) · {mode === "highlight" || mode === "underline" ? "glissez sur le passage" : mode === "text" ? "cliquez où placer la zone" : hasText ? (selText ? `texte sélectionné : ${readAloud ? "Lire, " : ""}Surligner ou Souligner` : "glissez la souris sur le texte pour le sélectionner") : "survolez une marque pour la retirer"}
+            {texts.length} zone(s) de texte · {marks} marque(s) · {pens.length} trait(s) · {mode === "pen" ? "dessinez avec la souris" : mode === "eraser" ? "cliquez un trait pour l'effacer" : mode === "highlight" || mode === "underline" ? "glissez sur le passage" : mode === "text" ? "cliquez où placer la zone" : hasText ? (selText ? `texte sélectionné : ${readAloud ? "Lire, " : ""}Surligner ou Souligner` : "glissez la souris sur le texte pour le sélectionner") : "survolez une marque pour la retirer"}
           </span>
           {pages.length > 0 && !hasText && <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800" title="Ce PDF est une image (numérisation) : le texte ne peut pas être sélectionné ni lu à voix haute. Demandez à l'enseignant un PDF créé depuis Word." data-testid="pdf-no-text-badge"><MousePointer2 className="h-3 w-3" />Texte non sélectionnable (PDF numérisé)</span>}
         </div>
@@ -302,12 +308,14 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
         {error && <p className="text-sm text-rose-700">Impossible de charger le PDF.</p>}
         {!pages.length && !error && <div className="grid place-items-center p-10"><Loader2 className="h-5 w-5 animate-spin text-blue-900" /></div>}
         {pages.map((p, i) => (
-          <div key={i} data-page={i} onClick={(e) => e.target === e.currentTarget || e.target.tagName === "IMG" ? addAt(e, i) : null}
+          <div key={i} data-page={i} onClick={(e) => (mode === "pen" || mode === "eraser") ? null : (e.target === e.currentTarget || e.target.tagName === "IMG" ? addAt(e, i) : null)}
             onPointerDown={(e) => startMark(e, i)}
             className={`relative bg-white shadow ${mode ? "cursor-crosshair" : ""}`} style={{ aspectRatio: `1 / ${p.ratio}`, touchAction: mode && mode !== "text" ? "none" : "auto" }} data-testid={`pdf-page-${i}`}>
             <img src={p.src} alt={`Page ${i + 1}`} draggable={false} className="pointer-events-auto block w-full select-none" />
             {p.text && <TextLayer text={p.text} active={!mode} />}
-            {annotations.map((a, k) => a.page === i && a.kind && a.kind !== "text" && (
+            <InkLayer strokes={pens.filter((a) => a.page === i)} mode={readOnly ? null : mode} color={penColor} readOnly={readOnly} testId={`ink-layer-${i}`}
+              onChange={(next) => onChange([...annotations.filter((a) => !(a.kind === "pen" && a.page === i)), ...next.map((st) => ({ ...st, kind: "pen", page: i }))])} />
+            {annotations.map((a, k) => a.page === i && a.kind && a.kind !== "text" && a.kind !== "pen" && (
               <Mark key={a.id} a={a} idx={k} readOnly={readOnly} passive={!!mode} onDelete={() => onChange(annotations.filter((o) => o.id !== a.id))} />
             ))}
             {draft?.page === i && <Mark a={draft} idx="draft" readOnly passive />}

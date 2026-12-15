@@ -14,7 +14,7 @@ import { SendMessageDialog, MessageStatus } from "@/components/SendMessageDialog
 import { LockSessionButton, ReopenSessionButton } from "@/components/TeacherControls";
 import { DeleteSessionButton } from "@/components/DeleteSessions";
 import { PdfAnnotator } from "@/components/PdfAnnotator";
-import { DocTabs } from "@/components/student/DocTabs";
+import { DocTabs, InkedHtml } from "@/components/student/DocTabs";
 import { api, formatErr } from "@/lib/api";
 import { EVENT_LABELS, SESSION_LABELS, fmtTime, wordCount, TOOLS, workedExtras } from "@/lib/tools";
 import { exportPdf, exportWord, slug } from "@/lib/exportUtils";
@@ -235,7 +235,7 @@ export const SessionDetail = ({ exam, session, onChanged }) => {
               <span className="rounded-md border border-blue-900 px-2 py-0.5 font-mono text-sm font-bold text-blue-900" data-testid="grade-essay-words">{wordCount(session.essay_html)} mots</span>
             </div>
             {exam.writing_prompt && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-500">Sujet : {exam.writing_prompt}</p>}
-            <div className="doc-html mt-2 rounded-md border border-slate-200 p-4" data-testid="grade-essay" dangerouslySetInnerHTML={{ __html: session.essay_html || "<em>(vide)</em>" }} />
+            <div className="mt-2"><InkedHtml html={session.essay_html || "<em>(vide)</em>"} strokes={exam.file?.kind === "docx" ? (session.annotations || []).filter((a) => a.kind === "pen") : []} testId="grade-essay" className="doc-html rounded-md border border-slate-200 p-4" /></div>
           </div>
         )}
       </section>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { InkLayer, PenTools, PEN_COLORS } from "@/components/student/InkLayer";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -64,19 +65,27 @@ export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob,
   const hasEssay = exam.exam_type !== "form" && !inlinePdf;
   const extras = exam.extra_files || [];
   const [wide, setWide] = useState(() => localStorage.getItem("monexam_wide") === "1");
+  const inlineDocx = inline && exam.file.kind === "docx";
+  const [penMode, setPenMode] = useState(null);
+  const [penColor, setPenColor] = useState(PEN_COLORS[0][0]);
+  const strokes = inlineDocx ? (annotations || []).filter((a) => a.kind === "pen") : [];
   const hasDoc = (!!exam.file && !inline) || (!exam.file && extras.length > 0);
   const split = hasDoc && exam.exam_type === "document";
   const docHeight = split ? "calc(100vh - 190px)" : "60vh";
   const tabs = (children, height) => <DocTabs primary={exam.file} extras={extras} fetchExtra={fetchExtraBlob} selectable={allowPaste} height={height} editable={inline} extraWork={extraWork} onWork={setExtraWork} readAloud={exam.settings.pdf_read_aloud !== false} editorProps={{ spellcheck: sc, spellLanguage: sl, allowPaste, antidote }}>{children}</DocTabs>;
   const essayBlock = hasEssay && (
     <div className="rounded-xl border border-slate-200 bg-white p-6" data-testid="exam-essay-block">
-      <div className="mb-2 flex justify-end">
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-3">
+        {inlineDocx && <PenTools mode={penMode} setMode={setPenMode} color={penColor} setColor={setPenColor} testId="docx-pen-primary" />}
         <button type="button" onClick={() => setWide((w) => { localStorage.setItem("monexam_wide", w ? "0" : "1"); return !w; })} className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600 hover:bg-slate-50" data-testid="toggle-wide-btn">
           {wide ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}{wide ? "Réduire la zone" : "Agrandir la zone"}
         </button>
       </div>
       {exam.writing_prompt && <p className="mb-4 whitespace-pre-wrap font-medium text-slate-900">{exam.writing_prompt}</p>}
-      <RichEditor value={essay} onChange={setEssay} spellcheck={sc} spellLanguage={sl} allowPaste={allowPaste} antidote={antidote} minHeight={exam.exam_type === "redaction" || inline ? 480 : 300} testId="exam-rich-editor" />
+      <div className="relative">
+        <RichEditor value={essay} onChange={setEssay} spellcheck={sc} spellLanguage={sl} allowPaste={allowPaste} antidote={antidote} minHeight={exam.exam_type === "redaction" || inline ? 480 : 300} testId="exam-rich-editor" />
+        {inlineDocx && <InkLayer strokes={strokes} mode={penMode} color={penColor} testId="ink-layer-primary" onChange={(st) => setAnnotations([...(annotations || []).filter((a) => a.kind !== "pen"), ...st.map((x) => ({ ...x, kind: "pen" }))])} />}
+      </div>
       <p className="mt-2 text-right text-xs text-slate-500" data-testid="essay-word-count">{wordCount(essay)} mots</p>
     </div>
   );

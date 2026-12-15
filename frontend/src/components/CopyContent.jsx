@@ -1,3 +1,4 @@
+import { InkedHtml } from "@/components/student/DocTabs";
 import { fmtTime, wordCount, workedExtras } from "@/lib/tools";
 
 export const answerText = (q, v) => (v === undefined || v === "" || (Array.isArray(v) && !v.length) ? "<em>(sans réponse)</em>" : q.type === "long" ? v : (Array.isArray(v) ? v : [v]).map((x) => String(x).replace(/</g, "&lt;")).join("<br/>"));
@@ -30,7 +31,7 @@ export const CopyContent = ({ exam, session, grade, per }) => {
             <span style={{ fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: "#1e3a8a", border: "1px solid #1e3a8a", borderRadius: 6, padding: "2px 8px" }} data-testid="copy-essay-words">{wordCount(session.essay_html)} mots</span>
           </div>
           {exam.writing_prompt && <p style={{ margin: "6px 0 0", fontSize: 13, color: "#475569", whiteSpace: "pre-wrap" }}>Sujet : {exam.writing_prompt}</p>}
-          <div className="doc-html" style={{ marginTop: 6, padding: 12, border: "1px solid #cbd5e1", borderRadius: 6 }} dangerouslySetInnerHTML={{ __html: session.essay_html || "<em>(vide)</em>" }} />
+          <div style={{ marginTop: 6, padding: 12, border: "1px solid #cbd5e1", borderRadius: 6 }}><InkedHtml html={session.essay_html || "<em>(vide)</em>"} strokes={exam.file?.kind === "docx" ? (session.annotations || []).filter((a) => a.kind === "pen") : []} testId="copy-essay" className="doc-html" /></div>
         </div>
       )}
       {ann.length > 0 && (
@@ -43,7 +44,7 @@ export const CopyContent = ({ exam, session, grade, per }) => {
         <div key={x.id} style={{ marginTop: 12 }} data-testid={`copy-extra-${x.id}`}>
           <p data-avoid-break="" style={{ fontWeight: 700, fontSize: 15, margin: 0, borderBottom: "2px solid #1e3a8a", paddingBottom: 4, pageBreakAfter: "avoid" }}>Document : {x.label || x.filename}</p>
           {x.kind === "docx"
-            ? <div className="doc-html" style={{ marginTop: 6, padding: 12, border: "1px solid #cbd5e1", borderRadius: 6 }} dangerouslySetInnerHTML={{ __html: x.work.html }} />
+            ? <div style={{ marginTop: 6 }}><InkedHtml html={x.work.html || ""} strokes={x.work.strokes} testId={`copy-docx-${x.id}`} className="doc-html" /></div>
             : (x.work.annotations || []).filter((a) => a.text?.trim()).map((a) => <p key={a.id} data-avoid-break="" style={{ margin: "4px 0", whiteSpace: "pre-wrap" }}><strong>Page {a.page + 1} :</strong> {a.text}</p>)}
         </div>
       ))}

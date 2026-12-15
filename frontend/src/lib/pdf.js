@@ -113,6 +113,14 @@ export async function annotatedPdfBytes(blob, annotations) {
       p.drawRectangle({ x: a.x * width, y: by, width: a.w * width, height: a.h * height, color: rgb(r, g, b), opacity: 0.5 });
       continue;
     }
+    if (a.kind === "pen" && a.points?.length > 1) {
+      const hex = (a.color || "#dc2626").replace("#", "");
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+      for (let i = 1; i < a.points.length; i++) {
+        p.drawLine({ start: { x: a.points[i - 1][0] * width, y: height - a.points[i - 1][1] * width }, end: { x: a.points[i][0] * width, y: height - a.points[i][1] * width }, thickness: (a.size || 2.5) * (width / 900), color: rgb(r, g, b), lineCap: 1 });
+      }
+      continue;
+    }
     if (a.kind === "underline") { p.drawLine({ start: { x: a.x * width, y: by }, end: { x: (a.x + a.w) * width, y: by }, thickness: 1.5, color: rgb(0.86, 0.15, 0.15) }); continue; }
     if (!a.text?.trim()) continue;
     const size = (a.fs || 0.018) * width;

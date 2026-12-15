@@ -3,6 +3,7 @@ import { FileText, PenLine } from "lucide-react";
 import { DocumentViewer } from "@/components/DocumentViewer";
 import { PdfAnnotator } from "@/components/PdfAnnotator";
 import { RichEditor } from "@/components/RichEditor";
+import { InkLayer, PenTools, PEN_COLORS } from "@/components/student/InkLayer";
 
 const ExtraDoc = ({ doc, fetchExtra, height, selectable, editable, work, onWork, readAloud, editorProps, readOnly }) => {
   const fetchBlob = useCallback(() => fetchExtra(doc.id), [fetchExtra, doc.id]);
@@ -10,13 +11,8 @@ const ExtraDoc = ({ doc, fetchExtra, height, selectable, editable, work, onWork,
     return <PdfAnnotator fetchBlob={fetchBlob} annotations={work?.annotations || []} onChange={(a) => onWork?.(doc.id, { annotations: a })} readAloud={readAloud} readOnly={readOnly} />;
   }
   if (editable && doc.kind === "docx") {
-    if (readOnly) return <div className="doc-html rounded-xl border border-slate-200 bg-white p-6" data-testid={`extra-doc-html-${doc.id}`} dangerouslySetInnerHTML={{ __html: work?.html || doc.html || "<em>(vide)</em>" }} />;
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white p-4" data-testid={`extra-doc-editor-${doc.id}`}>
-        <p className="mb-2 flex items-center gap-1.5 text-xs text-slate-500"><PenLine className="h-3.5 w-3.5" />Vous écrivez directement dans ce document.</p>
-        <RichEditor value={work?.html ?? doc.html ?? ""} onChange={(v) => onWork?.(doc.id, { html: v })} minHeight={480} testId={`extra-editor-${doc.id}`} {...editorProps} />
-      </div>
-    );
+    if (readOnly) return <InkedHtml html={work?.html || doc.html || "<em>(vide)</em>"} strokes={work?.strokes} testId={`extra-doc-html-${doc.id}`} />;
+    return <DocxWork doc={doc} work={work} onWork={onWork} editorProps={editorProps} />;
   }
   return <DocumentViewer file={doc} fetchBlob={fetchBlob} height={height} selectable={selectable} />;
 };
@@ -44,6 +40,31 @@ export const DocTabs = ({ primary, extras = [], fetchExtra, selectable, height, 
             {d.main ? children : <ExtraDoc doc={d} fetchExtra={fetchExtra} height={height} selectable={selectable} editable={editable} work={extraWork[d.id]} onWork={onWork} readAloud={readAloud} editorProps={editorProps} readOnly={readOnly} />}
           </div>
         ))}
+      </div>
+    </div>
+  );
+};
+
+export const InkedHtml = ({ html, strokes, testId, className = "doc-html rounded-xl border border-slate-200 bg-white p-6" }) => (
+  <div className="relative">
+    <div className={className} data-testid={testId} dangerouslySetInnerHTML={{ __html: html }} />
+    {strokes?.length > 0 && <InkLayer strokes={strokes} readOnly testId={`${testId}-ink`} />}
+  </div>
+);
+
+const DocxWork = ({ doc, work, onWork, editorProps }) => {
+  const [mode, setMode] = useState(null);
+  const [color, setColor] = useState(PEN_COLORS[0][0]);
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4" data-testid={`extra-doc-editor-${doc.id}`}>
+      <div className="mb-2 flex flex-wrap items-center gap-3">
+        <p className="flex items-center gap-1.5 text-xs text-slate-500"><PenLine className="h-3.5 w-3.5" />Vous écrivez directement dans ce document.</p>
+        <PenTools mode={mode} setMode={setMode} color={color} setColor={setColor} testId={`docx-pen-${doc.id}`} />
+        {mode && <span className="text-xs text-amber-700">{mode === "pen" ? "Dessinez sur le document ; cliquez « Crayon » pour revenir au texte." : "Cliquez un trait pour l'effacer."}</span>}
+      </div>
+      <div className="relative">
+        <RichEditor value={work?.html ?? doc.html ?? ""} onChange={(v) => onWork?.(doc.id, { html: v })} minHeight={480} testId={`extra-editor-${doc.id}`} {...editorProps} />
+        <InkLayer strokes={work?.strokes || []} onChange={(st) => onWork?.(doc.id, { strokes: st })} mode={mode} color={color} testId={`ink-layer-${doc.id}`} />
       </div>
     </div>
   );

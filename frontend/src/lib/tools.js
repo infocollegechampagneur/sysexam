@@ -43,7 +43,7 @@ const normHtml = (h) => stripHtml(h || "").replace(/\s+/g, " ").trim();
 export const extraHasWork = (doc, work) => {
   if (!work) return false;
   if (doc.kind === "pdf") return (work.annotations || []).length > 0;
-  if (doc.kind === "docx") return work.html !== undefined && normHtml(work.html) !== normHtml(doc.html);
+  if (doc.kind === "docx") return (work.strokes || []).length > 0 || (work.html !== undefined && normHtml(work.html) !== normHtml(doc.html));
   return false;
 };
 export const workedExtras = (exam, session) => (exam.extra_files || []).filter((x) => extraHasWork(x, session.extra_work?.[x.id]));
