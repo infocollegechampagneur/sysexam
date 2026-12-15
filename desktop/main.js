@@ -29,9 +29,11 @@ function foregroundProcess() {
   const ps = `Add-Type @'
 using System; using System.Runtime.InteropServices;
 public class F { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid); }
-'@; $pid2=0; [F]::GetWindowThreadProcessId([F]::GetForegroundWindow(), [ref]$pid2) | Out-Null; (Get-Process -Id $pid2 -ErrorAction SilentlyContinue).ProcessName`;
+'@; $pid2=0; [F]::GetWindowThreadProcessId([F]::GetForegroundWindow(), [ref]$pid2) | Out-Null; $p=Get-Process -Id $pid2 -ErrorAction SilentlyContinue; if ($p) { $p.ProcessName + '|' + $p.Path }`;
   return new Promise((resolve) => execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-Command", ps], { windowsHide: true, timeout: 5000 }, (err, out) => resolve(err ? "" : String(out || "").trim().toLowerCase())));
 }
+const SELF_EXE = process.execPath.toLowerCase();
+function isSelf(name, exePath) { return (exePath && exePath.toLowerCase() === SELF_EXE) || name === "electron" || (name || "").startsWith("monexam"); }
 
 function allowedProcesses() {
   return lockTools.flatMap((id) => toolProcesses((config.tools || {})[id] || {})).map((p) => p.replace(/\.exe$/i, ""));
@@ -97,11 +99,10 @@ async function reclaimFocus(reason) {
   refocusing = true;
   try {
     if (lockTools.length) {
-      const fg = await foregroundProcess();
+      const [fg, fgPath] = (await foregroundProcess()).split("|");
       if (!locked || win.isDestroyed()) return;
       if (win.isFocused()) { log(`focus déjà revenu à l'examen (${reason})`); return; }
-      const self = path.basename(process.execPath, ".exe").toLowerCase();
-      if (fg && (fg === self || fg.startsWith("monexam") || fg === "electron")) { log(`avant-plan = examen (${fg}), rien à faire`); return; }
+      if (fg && isSelf(fg, fgPath)) { log(`avant-plan = examen (${fg}), rien à faire`); return; }
       const ok = allowedProcesses().some((p) => fg === p || fg.startsWith(p));
       if (ok) { log(`focus laissé à ${fg} (outil permis)`); return; }
       log(`focus perdu (${reason}) vers "${fg || "?"}" → rappel de la fenêtre d'examen`);
@@ -238,6 +239,7 @@ function scanForbiddenTasklist() {
       for (const r of rows) {
         const image = (r[0] || "").toLowerCase();
         const title = (r[r.length - 1] || "").trim();
+        if (image === path.basename(SELF_EXE) && (String(r[1]) === String(process.pid) || /monexam/i.test(title))) continue;
         const app = (config.forbidden || []).find((f) => f.process.toLowerCase() === image);
         if (app && title && !HIDDEN_TITLES.test(title)) found[app.label] = { title, process: app.process };
       }
@@ -251,7 +253,7 @@ function scanForbidden() {
     if (process.platform !== "win32") return resolve([]);
     const names = (config.forbidden || []).map((f) => f.process.replace(/\.exe$/i, "").replace(/'/g, "''"));
     if (!names.length) return resolve([]);
-    const ps = `$ErrorActionPreference='SilentlyContinue'; $r = @(Get-Process -Name ${names.map((n) => `'${n}'`).join(",")} | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle.Trim() -ne '' } | Select-Object ProcessName,MainWindowTitle); Write-Output (ConvertTo-Json -InputObject $r -Compress)`;
+    const ps = `$ErrorActionPreference='SilentlyContinue'; $me='${SELF_EXE.replace(/'/g, "''")}'; $r = @(Get-Process -Name ${names.map((n) => `'${n}'`).join(",")} | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle.Trim() -ne '' -and ([string]$_.Path).ToLower() -ne $me } | Select-Object ProcessName,MainWindowTitle); Write-Output (ConvertTo-Json -InputObject $r -Compress)`;
     const t0 = Date.now();
     execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps], { windowsHide: true, timeout: 10000, maxBuffer: 4 * 1024 * 1024 }, async (err, out, stderr) => {
       let rows = null;
@@ -279,11 +281,13 @@ ipcMain.handle("close-forbidden", async () => {
   const apps = await scanForbidden();
   const kill = (a) => new Promise((resolve) => {
     const t0 = Date.now();
-    execFile("taskkill", ["/IM", a.process, "/F"], { windowsHide: true, timeout: 6000 }, (err, out) => {
+    const sameImage = a.process.toLowerCase() === path.basename(SELF_EXE);
+    const doKill = sameImage ? (cb) => cb(new Error("même image que l'examen, taskkill /IM évité")) : (cb) => execFile("taskkill", ["/IM", a.process, "/F"], { windowsHide: true, timeout: 6000 }, cb);
+    doKill((err) => {
       log(`taskkill ${a.process}: ${err ? `échec (${(err.message || "").split("\n")[0]})` : "ok"} en ${Date.now() - t0} ms`);
       if (!err) return resolve(a.label);
       const name = a.process.replace(/\.exe$/i, "");
-      execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-Command", `Get-Process -Name '${name}' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue`], { windowsHide: true, timeout: 8000 }, (err2) => {
+      execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-Command", `$me='${SELF_EXE.replace(/'/g, "''")}'; Get-Process -Name '${name}' -ErrorAction SilentlyContinue | Where-Object { ([string]$_.Path).ToLower() -ne $me } | Stop-Process -Force -ErrorAction SilentlyContinue`], { windowsHide: true, timeout: 8000 }, (err2) => {
         log(`Stop-Process ${name}: ${err2 ? "échec" : "ok"}`);
         resolve(err2 ? null : a.label);
       });
