@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Lock, RotateCcw, Megaphone, Unlock } from "lucide-react";
+import { Lock, RotateCcw, Megaphone, Unlock, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +33,22 @@ export const LockSessionButton = ({ session, onDone }) => {
     </Dialog>
   );
 };
+
+export const SubmitSessionButton = ({ session, onDone }) => (
+  <AlertDialog>
+    <AlertDialogTrigger asChild><Button variant="outline" className="border-emerald-300 text-emerald-800 hover:bg-emerald-50" data-testid="submit-session-btn"><Send className="mr-1.5 h-4 w-4" />Remettre pour l'élève</Button></AlertDialogTrigger>
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Remettre la copie de {session.student_name} ?</AlertDialogTitle>
+        <AlertDialogDescription>La copie passe à « Remis » avec les dernières réponses enregistrées automatiquement{session.last_saved_at ? ` (dernière sauvegarde : ${fmtTime(session.last_saved_at)})` : ""}. L'élève ne pourra plus écrire ; vous pourrez toujours rouvrir la copie au besoin.</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Annuler</AlertDialogCancel>
+        <AlertDialogAction className="bg-emerald-700 hover:bg-emerald-800" data-testid="submit-session-confirm-btn" onClick={() => call(() => api.post(`/sessions/${session.id}/submit`), "Copie remise", onDone)}>Remettre</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+);
 
 export const ReopenSessionButton = ({ session, onDone }) => (
   <AlertDialog>

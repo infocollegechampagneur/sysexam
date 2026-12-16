@@ -295,3 +295,4 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 
 ## 2026-12 — Ouverture/fermeture automatiques par plage horaire
 - `auto_schedule()` (boucle 60 s au démarrage + à chaque liste d'examens) : brouillon avec plage → `open` + `auto_opened` au début de la plage ; examen auto-ouvert → `closed` quand toutes les plages sont finies et aucune session in_progress vue depuis 10 min. Examens ouverts manuellement : jamais fermés automatiquement. Dashboard : mentions « Ouverture automatique… » / « Ouvert automatiquement… » ; WindowsEditor : note. Testé : draft→open, reste open avec élève actif, →closed sans élève.
+- `POST /sessions/{id}/submit` (enseignant/gestionnaire) : remet une copie in_progress/locked avec les dernières réponses sauvegardées (événement « Copie remise par l'enseignant »). Bouton « Remettre pour l'élève » dans la copie (SubmitSessionButton, TeacherControls.jsx). Testé : submit → submitted, 2e appel refusé, reopen OK.

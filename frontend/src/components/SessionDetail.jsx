@@ -11,7 +11,7 @@ import { ActivitySummary } from "@/components/ActivitySummary";
 import { ToolUsageCard } from "@/components/ToolUsageCard";
 import { PasteHistory } from "@/components/PasteHistory";
 import { SendMessageDialog, MessageStatus } from "@/components/SendMessageDialog";
-import { LockSessionButton, ReopenSessionButton } from "@/components/TeacherControls";
+import { LockSessionButton, SubmitSessionButton, ReopenSessionButton } from "@/components/TeacherControls";
 import { DeleteSessionButton } from "@/components/DeleteSessions";
 import { PdfAnnotator } from "@/components/PdfAnnotator";
 import { DocTabs, InkedHtml } from "@/components/student/DocTabs";
@@ -164,6 +164,7 @@ export const SessionDetail = ({ exam, session, onChanged }) => {
         <div className="flex flex-wrap gap-2">
           {session.status === "in_progress" && <SendMessageDialog session={session} onDone={onChanged} />}
           {session.status === "in_progress" && <LockSessionButton session={session} onDone={onChanged} />}
+          {(session.status === "in_progress" || session.status === "locked") && <SubmitSessionButton session={session} onDone={onChanged} />}
           {session.status === "submitted" && <ReopenSessionButton session={session} onDone={onChanged} />}
           {session.status === "locked" && <Button onClick={unlock} variant="outline" className="border-rose-300 text-rose-700" data-testid="unlock-session-top-btn"><Unlock className="mr-1.5 h-4 w-4" />Débloquer</Button>}
           <Button variant="outline" onClick={() => exportPdf(printRef.current, fname)} data-testid="export-pdf-report-btn"><FileDown className="mr-1.5 h-4 w-4" />PDF</Button>

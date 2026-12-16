@@ -1496,6 +1496,20 @@ async def reopen_session(session_id: str, user: dict = Depends(current_teacher))
     return {"ok": True}
 
 
+@api.post("/sessions/{session_id}/submit")
+async def submit_session_by_teacher(session_id: str, user: dict = Depends(current_teacher)):
+    s = await db.sessions.find_one({"id": session_id}, {"_id": 0})
+    if not s:
+        raise HTTPException(status_code=404, detail="Copie introuvable")
+    await own_exam(s["exam_id"], user)
+    if s["status"] not in ("in_progress", "locked"):
+        raise HTTPException(status_code=400, detail="Cette copie est déjà remise")
+    ts = now_iso()
+    ev = {"type": "submitted", "detail": f"Copie remise par l'enseignant ({user.get('name', '')}) avec les dernières réponses enregistrées", "at": ts, "counted": False}
+    await db.sessions.update_one({"id": session_id}, {"$set": {"status": "submitted", "submitted_at": ts, "receipt": uuid.uuid4().hex[:8].upper(), "submitted_by_teacher": user["id"]}, "$push": {"events": ev}})
+    return {"ok": True}
+
+
 class BulkReopenIn(BaseModel):
     session_ids: List[str] = []
 
