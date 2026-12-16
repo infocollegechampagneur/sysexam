@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { FileText, PenLine } from "lucide-react";
 import { DocumentViewer } from "@/components/DocumentViewer";
 import { PdfAnnotator } from "@/components/PdfAnnotator";
@@ -18,12 +18,22 @@ const ExtraDoc = ({ doc, fetchExtra, height, selectable, editable, work, onWork,
 };
 
 export const DocTabs = ({ primary, extras = [], fetchExtra, selectable, height, children, editable = false, extraWork = {}, onWork, readAloud = true, editorProps = {}, readOnly = false }) => {
-  const [tab, setTab] = useState(0);
+  const [tab, setTabState] = useState(0);
+  const scrollMemo = useRef({});
+  const rootRef = useRef(null);
+  // Chaque document garde sa propre position de défilement de la page.
+  const setTab = (i) => {
+    if (i === tab) return;
+    scrollMemo.current[tab] = window.scrollY;
+    setTabState(i);
+    const top = rootRef.current ? rootRef.current.getBoundingClientRect().top + window.scrollY - 70 : 0;
+    requestAnimationFrame(() => window.scrollTo({ top: scrollMemo.current[i] ?? Math.max(0, top), behavior: "instant" }));
+  };
   const docs = [...(primary ? [{ id: "primary", filename: primary.filename, label: primary.label, main: true }] : []), ...extras];
   if (docs.length <= 1 && primary) return children ?? null;
   if (!docs.length) return null;
   return (
-    <div className="space-y-3" style={{ "--doc-tabs-h": docs.length > 1 ? "58px" : "0px" }} data-testid="doc-tabs">
+    <div ref={rootRef} className="space-y-3" style={{ "--doc-tabs-h": docs.length > 1 ? "58px" : "0px" }} data-testid="doc-tabs">
       {docs.length > 1 && <div role="tablist" className="sticky top-[65px] z-30 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100/95 p-1 shadow-sm backdrop-blur" data-testid="doc-tablist">
         {docs.map((d, i) => (
           <button key={d.id} role="tab" type="button" aria-selected={i === tab} onClick={() => setTab(i)} data-testid={`doc-tab-${i}`}

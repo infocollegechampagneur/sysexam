@@ -286,3 +286,4 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 ## 2026-12 — Export PDF annoté fidèle à l'écran
 - Cause du décalage : export en Helvetica (pdf-lib) alors que l'écran utilise Public Sans → espaces/largeurs différents, retours à la ligne différents (élèves qui alignent des mots avec des espaces dans une grande zone).
 - pdf.js : police Public Sans embarquée (public/fonts/PublicSans-Regular.ttf, @pdf-lib/fontkit), découpe `wrapLike` identique au textarea (pre-wrap), ligne de base calculée avec ascent/descent de la police et interligne 1,3, padding proportionnel. Repli Helvetica si la police ne charge pas.
+- DocTabs : position de défilement de la page mémorisée par onglet (scrollMemo) ; au changement d'onglet, retour à la position propre au document (ou au haut du document la 1re fois). Vérifié : doc1 2500 → doc2 101 → doc2 1301 → doc1 2500.
