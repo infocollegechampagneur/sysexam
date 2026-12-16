@@ -95,7 +95,7 @@ export function useAntiCheat({ active, settings, onEvent }) {
     const intrusionRef = { at: 0, name: "" };
     const offBg = window.monExam?.onBackgroundApp?.((name) => {
       intrusionRef.at = Date.now(); intrusionRef.name = name;
-      emit("background_app", `Application ouverte en arrière-plan (${name}) masquée automatiquement — non compté`);
+      emit("background_app", `Application ouverte en arrière-plan (${name}) fermée automatiquement — non compté`);
     });
     const onBlur = () => setTimeout(() => {
       if (document.hidden || document.hasFocus()) return;

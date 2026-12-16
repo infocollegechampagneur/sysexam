@@ -281,3 +281,4 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 ## 2026-12 — Applications intruses en arrière-plan (desktop 1.3.18)
 - main.js : foregroundProcess renvoie aussi le hwnd ; reclaimFocus sur « blur » identifie la fenêtre qui a volé le focus : si ce n'est ni l'examen ni un outil permis → hideIntruder (ShowWindow SW_MINIMIZE), rappel de l'examen, IPC `background-app` (nom du processus). preload : onBackgroundApp.
 - useAntiCheat : événement `background_app` (non compté, libellé « Application en arrière-plan (masquée) ») ; en Electron, le blur attend 2,5 s et est ignoré si une intrusion vient d'être signalée ou si le focus est revenu.
+- Intrus : fermés d'office (taskkill /PID /T /F) sauf processus système (SYSTEM_SAFE) et `config.neverClose` (winlab, veyon, lanschool…) → réduits seulement. Événement `background_app` « fermée ». StudentExam : toast « vous permet maintenant » corrigé (toolsRef au lieu de `data` périmé dans l'intervalle).

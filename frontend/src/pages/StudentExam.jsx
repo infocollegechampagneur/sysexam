@@ -15,6 +15,8 @@ export default function StudentExam() {
   const token = sessionStorage.getItem("exam_token");
   const sapi = useMemo(() => studentApi(), [token]); // eslint-disable-line react-hooks/exhaustive-deps
   const [data, setData] = useState(null);
+  const toolsRef = useRef("");
+  useEffect(() => { toolsRef.current = (data?.exam?.settings?.allowed_tools || []).join(","); }, [data]);
   const [helpPending, setHelpPending] = useState(null);
   const [phase, setPhase] = useState("intro");
   const [status, setStatus] = useState("in_progress");
@@ -128,9 +130,10 @@ export default function StudentExam() {
       setPaused((p) => { if (!p && d.paused) toast.info("Examen en pause par votre enseignant."); if (p && !d.paused) toast.success("L'examen reprend."); return !!d.paused; });
       setPauseMsg(d.pause_message || "");
       setHelpPending((p) => { if (p && !d.help_pending) toast.success("Votre enseignant·e a pris votre demande d'aide en charge.", { duration: 8000 }); return d.help_pending || null; });
-      const curTools = (data?.exam?.settings?.allowed_tools || []).join(",");
+      const curTools = toolsRef.current;
       const newTools = (d.exam?.settings?.allowed_tools || []).join(",");
       if (newTools !== curTools) {
+        toolsRef.current = newTools;
         setData((prev) => ({ ...prev, exam: d.exam, session: { ...prev.session, tools_override: d.session.tools_override } }));
         const added = (d.exam.settings.allowed_tools || []).filter((t) => !curTools.split(",").includes(t)).map((t) => TOOLS.find((x) => x.id === t)?.label || t);
         if (added.length) toast.success(`Votre enseignant vous permet maintenant : ${added.join(", ")}`, { duration: 10000 });

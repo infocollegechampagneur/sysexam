@@ -3,6 +3,7 @@
   "autoUpdate": false,
   "emergencyCode": "",
   "autoLaunchTools": true,
+  "neverClose": ["winlab", "winlabclient", "veyon-worker", "veyon-service", "lanschool", "student"],
   "forbidden": [
     {
       "label": "Google Chrome",
