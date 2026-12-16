@@ -1025,8 +1025,11 @@ async def refresh(request: Request, response: Response):
 
 # ---------- Teacher: exams ----------
 @api.get("/exams")
-async def list_exams(user: dict = Depends(current_teacher)):
-    exams = await db.exams.find(await exam_access(user), {"_id": 0}).sort("created_at", -1).to_list(500)
+async def list_exams(all: bool = False, user: dict = Depends(current_teacher)):
+    access = await exam_access(user)
+    show_all = bool(all) and user.get("role") == "admin"
+    exams = await db.exams.find({} if show_all else access, {"_id": 0}).sort("created_at", -1).to_list(500)
+    mine = {e["id"] for e in await db.exams.find(access, {"_id": 0, "id": 1}).to_list(500)} if show_all else None
     owner_ids = {e["teacher_id"] for e in exams if e["teacher_id"] != user["id"]}
     names = {u["id"]: u["name"] for u in await db.users.find({"id": {"$in": list(owner_ids)}}, {"_id": 0, "id": 1, "name": 1}).to_list(500)} if owner_ids else {}
     for e in exams:
@@ -1035,6 +1038,7 @@ async def list_exams(user: dict = Depends(current_teacher)):
         e["locked_count"] = await db.sessions.count_documents({"exam_id": e["id"], "status": "locked"})
         e["is_manager"] = e["teacher_id"] != user["id"]
         e["owner_name"] = names.get(e["teacher_id"], "") if e["is_manager"] else ""
+        e["admin_only"] = mine is not None and e["id"] not in mine
         e["window"] = window_state(e)
     return exams
 
@@ -1113,9 +1117,12 @@ async def update_exam(exam_id: str, body: ExamIn, user: dict = Depends(current_t
 
 @api.delete("/exams/{exam_id}")
 async def delete_exam(exam_id: str, user: dict = Depends(current_teacher)):
-    exam = await own_exam(exam_id, user)
-    if exam["teacher_id"] != user["id"]:
-        raise HTTPException(status_code=403, detail="Seul le propriétaire de l'examen peut le supprimer")
+    is_admin = user.get("role") == "admin"
+    exam = await db.exams.find_one({"id": exam_id}, {"_id": 0}) if is_admin else await own_exam(exam_id, user)
+    if not exam:
+        raise HTTPException(status_code=404, detail="Examen introuvable")
+    if exam["teacher_id"] != user["id"] and not is_admin:
+        raise HTTPException(status_code=403, detail="Seul le propriétaire de l'examen (ou un administrateur) peut le supprimer")
     await drop_file(exam.get("file"))
     for x in exam.get("extra_files") or []:
         await drop_file(x)

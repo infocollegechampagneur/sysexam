@@ -38,7 +38,7 @@ const AnnotationBox = ({ a, pageW, readOnly, onChange, onDelete, onDragStart, id
 };
 
 import { InkLayer, PenTools, PEN_COLORS } from "@/components/student/InkLayer";
-import { ZoomCtl } from "@/components/student/ZoomCtl";
+import { ZoomCtl, useStoredZoom } from "@/components/student/ZoomCtl";
 
 export const HL_COLORS = [
   { id: "yellow", hex: "#FDE047", label: "Jaune" },
@@ -135,7 +135,7 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
   const [draft, setDraft] = useState(null);
   const [hlColor, setHlColor] = useState(HL_COLORS[0].hex);
   const [penColor, setPenColor] = useState(PEN_COLORS[0][0]);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useStoredZoom("pdf");
   const [width, setWidth] = useState(800);
   const [selText, setSelText] = useState("");
   const [speaking, setSpeaking] = useState(false);

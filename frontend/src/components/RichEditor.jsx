@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { SpellCheck, BookOpen, BookMarked } from "lucide-react";
 import { Ribbon } from "@/components/editor/Ribbon";
-import { ZoomCtl } from "@/components/student/ZoomCtl";
+import { ZoomCtl, useStoredZoom } from "@/components/student/ZoomCtl";
 import { editorExtensions } from "@/components/editor/extensions";
 import { SpellCheck as SpellCheckExt } from "@/components/editor/spellcheck";
 import { SpellPopover } from "@/components/editor/SpellPopover";
@@ -17,7 +17,7 @@ export const loadFont = () => { try { const v = JSON.parse(localStorage.getItem(
 
 export const RichEditor = ({ value, onChange, spellcheck = false, spellLanguage = "fr-CA", testId = "rich-editor", minHeight = 260, placeholder, allowPaste = false, antidote }) => {
   const [font, setFontS] = useState(loadFont);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useStoredZoom("editor");
   const setFont = (patch) => setFontS((f) => { const n = { ...f, ...patch }; localStorage.setItem(FONT_KEY, JSON.stringify(n)); return n; });
   const editor = useEditor({
     extensions: [...editorExtensions(), ...(spellcheck ? [SpellCheckExt.configure({ language: spellLanguage, sessionToken: sessionStorage.getItem("exam_token") })] : [])],

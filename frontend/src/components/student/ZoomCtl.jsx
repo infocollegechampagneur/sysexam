@@ -1,4 +1,12 @@
+import { useState } from "react";
 import { ZoomIn, ZoomOut } from "lucide-react";
+
+// Zoom mémorisé par type (pdf / editor) : partagé entre documents et conservé après un rafraîchissement.
+export const useStoredZoom = (key) => {
+  const [zoom, setZoomS] = useState(() => { const v = parseFloat(localStorage.getItem(`monexam_zoom_${key}`)); return ZOOM_STEPS.includes(v) ? v : 1; });
+  const setZoom = (z) => { setZoomS(z); try { localStorage.setItem(`monexam_zoom_${key}`, String(z)); } catch (e) { /* stockage indisponible */ } };
+  return [zoom, setZoom];
+};
 
 export const ZOOM_STEPS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
 

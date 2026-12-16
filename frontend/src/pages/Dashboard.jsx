@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Copy, Pencil, BarChart3, Trash2, FileText, ListChecks, PenLine, Users, AlertTriangle, ClipboardList, CalendarClock, CopyPlus } from "lucide-react";
+import { Plus, Copy, Pencil, BarChart3, Trash2, FileText, ListChecks, PenLine, Users, AlertTriangle, ClipboardList, CalendarClock, CopyPlus, Search, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/context/AuthContext";
 import { fmtWindow } from "@/components/WindowsEditor";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,7 +24,7 @@ const Stat = ({ icon: Icon, label, value, testId }) => (
   </div>
 );
 
-const ExamCard = ({ exam, onDelete }) => {
+const ExamCard = ({ exam, onDelete, isAdmin }) => {
   const Icon = TYPE_ICON[exam.exam_type] || ListChecks;
   const nav = useNavigate();
   const duplicate = async () => {
@@ -67,17 +69,19 @@ const ExamCard = ({ exam, onDelete }) => {
         {exam.locked_count > 0 && <span className="font-semibold text-rose-700" data-testid={`exam-locked-count-${exam.code}`}>{exam.locked_count} bloquée(s)</span>}
       </div>
       <div className="mt-5 flex gap-2 border-t border-slate-100 pt-4">
-        <Button size="sm" variant="outline" className="flex-1" onClick={() => nav(`/enseignant/examens/${exam.id}`)} data-testid={`edit-exam-${exam.code}`}><Pencil className="mr-1.5 h-3.5 w-3.5" />Modifier</Button>
-        <Button size="sm" className="flex-1 bg-blue-900 hover:bg-blue-800" onClick={() => nav(`/enseignant/examens/${exam.id}/resultats`)} data-testid={`results-exam-${exam.code}`}><BarChart3 className="mr-1.5 h-3.5 w-3.5" />Suivi</Button>
-        <Button size="sm" variant="ghost" title="Dupliquer cet examen (nouveau brouillon à modifier, sans les copies)" onClick={duplicate} data-testid={`duplicate-exam-${exam.code}`}><CopyPlus className="h-4 w-4" /></Button>
-        {!exam.is_manager && <AlertDialog>
+        {exam.admin_only ? <span className="flex-1 self-center text-xs text-slate-500" data-testid={`admin-only-${exam.code}`}>Examen de {exam.owner_name || "un enseignant"} — suppression seulement</span> : <>
+          <Button size="sm" variant="outline" className="flex-1" onClick={() => nav(`/enseignant/examens/${exam.id}`)} data-testid={`edit-exam-${exam.code}`}><Pencil className="mr-1.5 h-3.5 w-3.5" />Modifier</Button>
+          <Button size="sm" className="flex-1 bg-blue-900 hover:bg-blue-800" onClick={() => nav(`/enseignant/examens/${exam.id}/resultats`)} data-testid={`results-exam-${exam.code}`}><BarChart3 className="mr-1.5 h-3.5 w-3.5" />Suivi</Button>
+          <Button size="sm" variant="ghost" title="Dupliquer cet examen (nouveau brouillon à modifier, sans les copies)" onClick={duplicate} data-testid={`duplicate-exam-${exam.code}`}><CopyPlus className="h-4 w-4" /></Button>
+        </>}
+        {(!exam.is_manager || isAdmin) && <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button size="sm" variant="ghost" className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" data-testid={`delete-exam-${exam.code}`}><Trash2 className="h-4 w-4" /></Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Supprimer cet examen ?</AlertDialogTitle>
-              <AlertDialogDescription>L'examen et toutes les copies des élèves seront supprimés définitivement.</AlertDialogDescription>
+              <AlertDialogDescription>{exam.is_manager ? `Cet examen appartient à ${exam.owner_name || "un autre enseignant"}. ` : ""}L'examen et toutes les copies des élèves seront supprimés définitivement.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Annuler</AlertDialogCancel>
@@ -91,9 +95,13 @@ const ExamCard = ({ exam, onDelete }) => {
 };
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [exams, setExams] = useState(null);
-  const load = () => api.get("/exams").then((r) => setExams(r.data)).catch((e) => toast.error(formatErr(e)));
-  useEffect(() => { load(); }, []);
+  const [q, setQ] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const load = () => api.get("/exams", { params: showAll && isAdmin ? { all: 1 } : {} }).then((r) => setExams(r.data)).catch((e) => toast.error(formatErr(e)));
+  useEffect(() => { load(); }, [showAll]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const del = async (id) => {
     await api.delete(`/exams/${id}`).catch((e) => toast.error(formatErr(e)));
@@ -101,7 +109,9 @@ export default function Dashboard() {
     load();
   };
 
-  const list = exams || [];
+  const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const nq = norm(q.trim());
+  const list = (exams || []).filter((e) => !nq || norm(e.title).includes(nq) || norm(e.code).includes(nq) || norm(e.subject).includes(nq) || norm(e.owner_name).includes(nq));
   return (
     <TeacherLayout>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -114,14 +124,25 @@ export default function Dashboard() {
         </Link>
       </div>
       {exams && <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="dashboard-pause-bar"><AllExamsPauseControl exams={exams} onDone={load} />{exams.some((e) => e.paused_at) && <span className="text-sm text-amber-800">{exams.filter((e) => e.paused_at).length} examen(s) en pause</span>}</div>}
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un examen par code ou par titre…" className="h-10 pl-9 pr-9" aria-label="Rechercher un examen" data-testid="exam-search-input" />
+          {q && <button type="button" onClick={() => setQ("")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700" aria-label="Effacer" data-testid="exam-search-clear"><X className="h-4 w-4" /></button>}
+        </div>
+        {isAdmin && <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700" data-testid="admin-all-exams-toggle">
+          <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} className="h-4 w-4 accent-blue-900" data-testid="admin-all-exams-checkbox" />Tous les examens de l'école (administration)
+        </label>}
+        {exams && nq && <span className="text-sm text-slate-500" data-testid="exam-search-count">{list.length} résultat(s)</span>}
+      </div>
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat icon={ClipboardList} label="Examens ouverts" value={list.filter((e) => e.status === "open").length} testId="stat-open-exams" />
         <Stat icon={Users} label="Copies reçues" value={list.reduce((a, e) => a + e.session_count, 0)} testId="stat-sessions" />
         <Stat icon={AlertTriangle} label="Copies signalées" value={list.reduce((a, e) => a + e.flagged_count, 0)} testId="stat-flagged" />
       </div>
       <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" data-testid="exam-list">
-        {list.map((e) => <ExamCard key={e.id} exam={e} onDelete={del} />)}
-        {exams && !list.length && <p className="text-slate-500" data-testid="exam-list-empty">Aucun examen pour l'instant. Créez votre premier examen.</p>}
+        {list.map((e) => <ExamCard key={e.id} exam={e} onDelete={del} isAdmin={isAdmin} />)}
+        {exams && !list.length && <p className="text-slate-500" data-testid="exam-list-empty">{nq ? "Aucun examen ne correspond à cette recherche." : "Aucun examen pour l'instant. Créez votre premier examen."}</p>}
       </div>
     </TeacherLayout>
   );

@@ -288,3 +288,7 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 - pdf.js : police Public Sans embarquée (public/fonts/PublicSans-Regular.ttf, @pdf-lib/fontkit), découpe `wrapLike` identique au textarea (pre-wrap), ligne de base calculée avec ascent/descent de la police et interligne 1,3, padding proportionnel. Repli Helvetica si la police ne charge pas.
 - DocTabs : position de défilement de la page mémorisée par onglet (scrollMemo) ; au changement d'onglet, retour à la position propre au document (ou au haut du document la 1re fois). Vérifié : doc1 2500 → doc2 101 → doc2 1301 → doc1 2500.
 - Zoom : components/student/ZoomCtl.jsx (60–200 %). PDF : largeur du cahier 900×zoom px avec défilement horizontal (annotations/couche texte normalisées, inchangées) ; aussi en lecture enseignant. Éditeur : CSS `zoom` sur EditorContent (affichage seulement, HTML sauvegardé inchangé), contrôle dans le ruban.
+
+## 2026-12 — Tableau de bord : recherche, vue admin, zoom mémorisé
+- Zoom : `useStoredZoom(key)` (localStorage monexam_zoom_pdf / _editor), partagé entre documents et conservé après rafraîchissement.
+- Dashboard : recherche (titre, code, matière, propriétaire ; insensible aux accents/casse), case admin « Tous les examens de l'école » (`GET /exams?all=1`, champ `admin_only` → carte avec suppression seulement). `DELETE /exams/{id}` autorisé à l'admin pour tout examen. Groupe « Examen décembre / juin » : vérifié 39 examens visibles quand actif → 0 après décochage (créateurs non affectés).
