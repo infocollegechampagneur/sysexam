@@ -21,6 +21,11 @@ contextBridge.exposeInMainWorld("monExam", {
     ipcRenderer.on("emergency-request", h);
     return () => ipcRenderer.removeListener("emergency-request", h);
   },
+  onBackgroundApp: (cb) => {
+    const h = (_e, name) => cb(name);
+    ipcRenderer.on("background-app", h);
+    return () => ipcRenderer.removeListener("background-app", h);
+  },
   onExitAttempt: (cb) => {
     const h = (_e, reason) => cb(reason);
     ipcRenderer.on("exit-attempt", h);

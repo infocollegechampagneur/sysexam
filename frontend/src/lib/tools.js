@@ -20,7 +20,7 @@ export const EVENT_LABELS = {
   tab_hidden: "Autre onglet / site web", window_blur: "Autre fenêtre / application", fullscreen_exit: "Sortie plein écran",
   paste_attempt: "Coller bloqué", copy_attempt: "Copier bloqué", cut_attempt: "Couper bloqué", clipboard_internal: "Copier/coller interne à l'examen (permis)", device_check: "Vérification du poste (PreCheck)",
   shortcut: "Raccourci bloqué", devtools: "Outils dév.", print_attempt: "Impression/capture",
-  contextmenu: "Clic droit", tool_focus: "Outil web permis", external_focus: "Logiciel externe (permis)",
+  contextmenu: "Clic droit", tool_focus: "Outil web permis", external_focus: "Logiciel externe (permis)", background_app: "Application en arrière-plan (masquée)",
   fullscreen_exit_tool: "Plein écran (outil)", returned: "Retour dans l'examen", time_up: "Temps écoulé",
   locked: "Examen bloqué", extra_time: "Temps supp.", tools_changed: "Outils permis modifiés", paused: "Mise en pause", resumed: "Reprise", message_read: "Message lu", teacher_message: "Avertissement envoyé",
   help_request: "Demande d'aide à l'enseignant", help_handled: "Demande d'aide prise en charge", clipboard_tool: "Copier/coller (zone de réponse, permis)", antidote_correct: "Correction Antidote", antidote_dict: "Dictionnaires Antidote", antidote_guide: "Guides Antidote", tool_opened: "Logiciel permis ouvert", tool_closed: "Logiciel permis fermé", tool_launch: "Lancement d'un logiciel permis",

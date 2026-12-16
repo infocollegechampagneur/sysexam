@@ -92,13 +92,19 @@ export function useAntiCheat({ active, settings, onEvent }) {
       else if (window.monExam && desktopAllowed.length) leave("external_focus", `La fenêtre de l'examen a été recouverte par une autre application (logiciels permis : ${desktopAllowed.join(", ")})`);
       else leave("tab_hidden", "A quitté la page de l'examen (autre onglet, autre site web ou fenêtre réduite)");
     };
+    const intrusionRef = { at: 0, name: "" };
+    const offBg = window.monExam?.onBackgroundApp?.((name) => {
+      intrusionRef.at = Date.now(); intrusionRef.name = name;
+      emit("background_app", `Application ouverte en arrière-plan (${name}) masquée automatiquement — non compté`);
+    });
     const onBlur = () => setTimeout(() => {
       if (document.hidden || document.hasFocus()) return;
+      if (Date.now() - intrusionRef.at < 4000) return;
       if (document.activeElement?.tagName === "IFRAME") return;
       if (toolActive()) return leave("tool_focus", "Est allé sur un outil web autorisé");
       if (desktopAllowed.length) return leave("external_focus", `A utilisé une autre application (logiciels permis : ${desktopAllowed.join(", ")})`);
       leave("window_blur", "A cliqué dans une autre fenêtre ou application (Alt+Tab, autre logiciel, autre écran)");
-    }, 250);
+    }, window.monExam ? 2500 : 250);
     const onFocus = () => back();
     const onFs = () => {
       const fs = !!document.fullscreenElement;
@@ -123,6 +129,7 @@ export function useAntiCheat({ active, settings, onEvent }) {
     window.addEventListener("focus", onFocus);
     window.addEventListener("beforeprint", onPrint);
     return () => {
+      offBg?.();
       document.removeEventListener("copy", onClip, true);
       document.removeEventListener("cut", onClip, true);
       document.removeEventListener("paste", onClip, true);

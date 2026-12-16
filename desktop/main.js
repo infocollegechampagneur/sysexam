@@ -32,10 +32,20 @@ function foregroundProcess() {
   const ps = `Add-Type @'
 using System; using System.Runtime.InteropServices;
 public class F { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid); }
-'@; $pid2=0; [F]::GetWindowThreadProcessId([F]::GetForegroundWindow(), [ref]$pid2) | Out-Null; $p=Get-Process -Id $pid2 -ErrorAction SilentlyContinue; if ($p) { $p.ProcessName + '|' + $p.Path }`;
+'@; $h=[F]::GetForegroundWindow(); $pid2=0; [F]::GetWindowThreadProcessId($h, [ref]$pid2) | Out-Null; $p=Get-Process -Id $pid2 -ErrorAction SilentlyContinue; if ($p) { $p.ProcessName + '|' + $p.Path + '|' + $h.ToInt64() }`;
   return new Promise((resolve) => execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-Command", ps], { windowsHide: true, timeout: 5000 }, (err, out) => resolve(err ? "" : String(out || "").trim().toLowerCase())));
 }
 const SELF_EXE = process.execPath.toLowerCase();
+
+// Fenêtre intruse (Teams, Outlook, notification de mise à jour…) : on la réduit sans la fermer, l'élève ne la voit pas.
+function hideIntruder(hwnd, name) {
+  if (process.platform !== "win32" || !hwnd || !/^\d+$/.test(hwnd)) return;
+  const ps = `Add-Type @'
+using System; using System.Runtime.InteropServices;
+public class HI { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); }
+'@; [HI]::ShowWindow([IntPtr]${hwnd}, 6) | Out-Null`;
+  execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps], { windowsHide: true, timeout: 5000 }, (err) => log(`fenêtre intruse "${name}" réduite${err ? ` (erreur: ${(err.message || "").split("\n")[0]})` : ""}`));
+}
 function isSelf(name, exePath) { return (exePath && exePath.toLowerCase() === SELF_EXE) || name === "electron" || (name || "").startsWith("monexam"); }
 
 function allowedProcesses() {
@@ -119,12 +129,14 @@ async function reclaimFocus(reason) {
   if (!locked || !win || win.isDestroyed() || refocusing) return;
   refocusing = true;
   try {
-    if (lockTools.length) {
-      const [fg, fgPath] = (await foregroundProcess()).split("|");
+    let intruder = null;
+    if (reason === "blur" || lockTools.length) {
+      const [fg, fgPath, hwnd] = (await foregroundProcess()).split("|");
       if (!locked || win.isDestroyed()) return;
       if (win.isFocused()) { log(`focus déjà revenu à l'examen (${reason})`); return; }
       if (fg && isSelf(fg, fgPath)) { log(`avant-plan = examen (${fg}), rien à faire`); return; }
-      if (isAllowedForeground(fg, fgPath)) { log(`focus laissé à ${fg} (outil permis ou sa configuration)`); return; }
+      if (lockTools.length && isAllowedForeground(fg, fgPath)) { log(`focus laissé à ${fg} (outil permis ou sa configuration)`); return; }
+      if (reason === "blur" && fg) { intruder = fg; hideIntruder(hwnd, fg); }
       log(`focus perdu (${reason}) vers "${fg || "?"}" → rappel de la fenêtre d'examen`);
     } else log(`focus perdu (${reason}) → rappel de la fenêtre d'examen`);
     if (win.isMinimized()) win.restore();
@@ -134,6 +146,7 @@ async function reclaimFocus(reason) {
     win.focus();
     win.webContents.focus();
     if (reason !== "blur") win.webContents.send("exit-attempt", reason);
+    else if (intruder) win.webContents.send("background-app", intruder);
   } finally { refocusing = false; }
 }
 

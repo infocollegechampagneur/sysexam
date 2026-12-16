@@ -277,3 +277,7 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 
 ## 2026-12 — Crayon (dessin libre) PDF et Word
 - components/student/InkLayer.jsx : InkLayer (SVG, points normalisés x/W,y/W, modes pen/eraser, vectorEffect non-scaling) + PenTools (Crayon, Gomme, 4 couleurs). PDF : annotations kind "pen" {points,color,size,page} rendues par page, exportées dans pdf.js (drawLine). Word supplémentaire : work.strokes (DocxWork dans DocTabs) ; Word principal inline : strokes dans session.annotations (kind pen). Vues enseignant/export : InkedHtml (DocTabs) superpose les traits sur le HTML. extraHasWork compte les traits.
+
+## 2026-12 — Applications intruses en arrière-plan (desktop 1.3.18)
+- main.js : foregroundProcess renvoie aussi le hwnd ; reclaimFocus sur « blur » identifie la fenêtre qui a volé le focus : si ce n'est ni l'examen ni un outil permis → hideIntruder (ShowWindow SW_MINIMIZE), rappel de l'examen, IPC `background-app` (nom du processus). preload : onBackgroundApp.
+- useAntiCheat : événement `background_app` (non compté, libellé « Application en arrière-plan (masquée) ») ; en Electron, le blur attend 2,5 s et est ignoré si une intrusion vient d'être signalée ou si le focus est revenu.
