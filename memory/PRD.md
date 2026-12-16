@@ -282,3 +282,7 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 - main.js : foregroundProcess renvoie aussi le hwnd ; reclaimFocus sur « blur » identifie la fenêtre qui a volé le focus : si ce n'est ni l'examen ni un outil permis → hideIntruder (ShowWindow SW_MINIMIZE), rappel de l'examen, IPC `background-app` (nom du processus). preload : onBackgroundApp.
 - useAntiCheat : événement `background_app` (non compté, libellé « Application en arrière-plan (masquée) ») ; en Electron, le blur attend 2,5 s et est ignoré si une intrusion vient d'être signalée ou si le focus est revenu.
 - Intrus : fermés d'office (taskkill /PID /T /F) sauf processus système (SYSTEM_SAFE) et `config.neverClose` (winlab, veyon, lanschool…) → réduits seulement. Événement `background_app` « fermée ». StudentExam : toast « vous permet maintenant » corrigé (toolsRef au lieu de `data` périmé dans l'intervalle).
+
+## 2026-12 — Export PDF annoté fidèle à l'écran
+- Cause du décalage : export en Helvetica (pdf-lib) alors que l'écran utilise Public Sans → espaces/largeurs différents, retours à la ligne différents (élèves qui alignent des mots avec des espaces dans une grande zone).
+- pdf.js : police Public Sans embarquée (public/fonts/PublicSans-Regular.ttf, @pdf-lib/fontkit), découpe `wrapLike` identique au textarea (pre-wrap), ligne de base calculée avec ascent/descent de la police et interligne 1,3, padding proportionnel. Repli Helvetica si la police ne charge pas.

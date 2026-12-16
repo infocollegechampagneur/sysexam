@@ -1,4 +1,5 @@
 import * as pdfjsLib from "pdfjs-dist";
+import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = `${process.env.PUBLIC_URL}/pdf.worker.min.js`;
@@ -97,9 +98,39 @@ function readingOrder(items) {
   return out;
 }
 
+let fontBytes;
+const uiFontBytes = async () => {
+  if (fontBytes === undefined) fontBytes = await fetch("/fonts/PublicSans-Regular.ttf").then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  return fontBytes;
+};
+
+// Découpe comme le navigateur (textarea pre-wrap) : coupure aux espaces, espaces de fin suspendus, mot trop long coupé.
+function wrapLike(text, font, size, maxW) {
+  const out = [];
+  for (const para of text.split("\n")) {
+    const tokens = para.match(/\S+\s*|\s+/g) || [""];
+    let line = "";
+    for (const tok of tokens) {
+      const word = tok.trimEnd();
+      if (line && font.widthOfTextAtSize(line + word, size) > maxW) { out.push(line); line = ""; }
+      if (!line && font.widthOfTextAtSize(word, size) > maxW) {
+        let chunk = "";
+        for (const ch of word) { if (chunk && font.widthOfTextAtSize(chunk + ch, size) > maxW) { out.push(chunk); chunk = ""; } chunk += ch; }
+        line = chunk + tok.slice(word.length);
+      } else line += tok;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
 export async function annotatedPdfBytes(blob, annotations) {
   const doc = await PDFDocument.load(await blob.arrayBuffer());
-  const font = await doc.embedFont(StandardFonts.Helvetica);
+  let font, ui = false;
+  const bytes = await uiFontBytes();
+  if (bytes) { try { doc.registerFontkit(fontkit); font = await doc.embedFont(bytes, { subset: true }); ui = true; } catch (e) { font = null; } }
+  if (!font) font = await doc.embedFont(StandardFonts.Helvetica);
+  const metrics = ui && font.embedder?.font ? { asc: font.embedder.font.ascent / font.embedder.font.unitsPerEm, desc: Math.abs(font.embedder.font.descent) / font.embedder.font.unitsPerEm } : { asc: 0.75, desc: 0.22 };
   const pages = doc.getPages();
   const safe = (t) => t.split("").map((ch) => { if (ch === "\n") return ch; try { font.encodeText(ch); return ch; } catch (e) { return "?"; } }).join("");
   for (const a of annotations) {
@@ -124,7 +155,10 @@ export async function annotatedPdfBytes(blob, annotations) {
     if (a.kind === "underline") { p.drawLine({ start: { x: a.x * width, y: by }, end: { x: (a.x + a.w) * width, y: by }, thickness: 1.5, color: rgb(0.86, 0.15, 0.15) }); continue; }
     if (!a.text?.trim()) continue;
     const size = (a.fs || 0.018) * width;
-    p.drawText(safe(a.text), { x: a.x * width + 3, y: height - a.y * height - size - 2, size, font, color: rgb(0.05, 0.2, 0.6), maxWidth: a.w * width - 6, lineHeight: size * 1.3 });
+    const pad = 3 * (width / 800), padY = 2 * (width / 800), lh = size * 1.3;
+    const lines = wrapLike(safe(a.text), font, size, Math.max(size, (a.w || 0.42) * width - pad * 2));
+    const firstBase = a.y * height + padY + (lh - (metrics.asc + metrics.desc) * size) / 2 + metrics.asc * size;
+    lines.forEach((ln, i) => { if (ln.trim()) p.drawText(ln, { x: a.x * width + pad, y: height - (firstBase + i * lh), size, font, color: rgb(0.05, 0.2, 0.6) }); });
   }
   return doc.save();
 }
