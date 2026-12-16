@@ -292,3 +292,6 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 ## 2026-12 — Tableau de bord : recherche, vue admin, zoom mémorisé
 - Zoom : `useStoredZoom(key)` (localStorage monexam_zoom_pdf / _editor), partagé entre documents et conservé après rafraîchissement.
 - Dashboard : recherche (titre, code, matière, propriétaire ; insensible aux accents/casse), case admin « Tous les examens de l'école » (`GET /exams?all=1`, champ `admin_only` → carte avec suppression seulement). `DELETE /exams/{id}` autorisé à l'admin pour tout examen. Groupe « Examen décembre / juin » : vérifié 39 examens visibles quand actif → 0 après décochage (créateurs non affectés).
+
+## 2026-12 — Ouverture/fermeture automatiques par plage horaire
+- `auto_schedule()` (boucle 60 s au démarrage + à chaque liste d'examens) : brouillon avec plage → `open` + `auto_opened` au début de la plage ; examen auto-ouvert → `closed` quand toutes les plages sont finies et aucune session in_progress vue depuis 10 min. Examens ouverts manuellement : jamais fermés automatiquement. Dashboard : mentions « Ouverture automatique… » / « Ouvert automatiquement… » ; WindowsEditor : note. Testé : draft→open, reste open avec élève actif, →closed sans élève.

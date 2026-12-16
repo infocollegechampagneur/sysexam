@@ -336,6 +336,35 @@ def window_state(exam: dict) -> dict:
     return {"open": False, "next_start": future[0].isoformat() if future else None}
 
 
+async def auto_schedule() -> None:
+    """Brouillon avec plage horaire → ouvert au début de la plage ; ouvert automatiquement → fermé après la plage quand plus personne ne compose."""
+    now = datetime.now(timezone.utc)
+    cursor = db.exams.find({"windows.0": {"$exists": True}, "$or": [{"status": "draft"}, {"status": "open", "auto_opened": True}]}, {"_id": 0, "id": 1, "status": 1, "windows": 1})
+    async for e in cursor:
+        wins = [(parse_iso(w.get("start", "")), parse_iso(w.get("end", ""))) for w in e["windows"]]
+        wins = [(a, b) for a, b in wins if a and b and b > a]
+        if not wins:
+            continue
+        in_window = any(a <= now <= b for a, b in wins)
+        if e["status"] == "draft" and in_window:
+            await db.exams.update_one({"id": e["id"], "status": "draft"}, {"$set": {"status": "open", "auto_opened": True, "auto_opened_at": now_iso()}})
+            logger.info("Examen %s ouvert automatiquement (plage horaire)", e["id"])
+        elif e["status"] == "open" and not in_window and all(b < now for _, b in wins):
+            since = (now - timedelta(minutes=10)).isoformat()
+            if await db.sessions.count_documents({"exam_id": e["id"], "status": "in_progress", "last_seen": {"$gte": since}}) == 0:
+                await db.exams.update_one({"id": e["id"], "status": "open"}, {"$set": {"status": "closed", "auto_closed_at": now_iso()}, "$unset": {"auto_opened": ""}})
+                logger.info("Examen %s fermé automatiquement (fin de plage, plus personne)", e["id"])
+
+
+async def scheduler_loop() -> None:
+    while True:
+        try:
+            await auto_schedule()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("auto_schedule: %s", exc)
+        await asyncio.sleep(60)
+
+
 def fmt_local(iso: str) -> str:
     d = datetime.fromisoformat(iso).astimezone(LOCAL_TZ)
     months = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
@@ -1026,6 +1055,7 @@ async def refresh(request: Request, response: Response):
 # ---------- Teacher: exams ----------
 @api.get("/exams")
 async def list_exams(all: bool = False, user: dict = Depends(current_teacher)):
+    await auto_schedule()
     access = await exam_access(user)
     show_all = bool(all) and user.get("role") == "admin"
     exams = await db.exams.find({} if show_all else access, {"_id": 0}).sort("created_at", -1).to_list(500)
@@ -2049,6 +2079,7 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def startup():
+    asyncio.create_task(scheduler_loop())
     await db.users.create_index("email", unique=True)
     await db.login_attempts.create_index("identifier")
     await db.exams.create_index("code", unique=True)

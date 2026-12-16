@@ -49,6 +49,12 @@ const ExamCard = ({ exam, onDelete, isAdmin }) => {
           <CalendarClock className="h-3.5 w-3.5" />{exam.window?.open ? "Plage en cours · " : "Hors plage · "}{exam.windows.map(fmtWindow).filter(Boolean).join(" ; ")}
         </p>
       )}
+      {exam.windows?.length > 0 && exam.status === "draft" && exam.window?.next_start && (
+        <p className="mt-1 text-xs text-blue-800" data-testid={`exam-auto-open-${exam.code}`}>Ouverture automatique au début de la plage ; fermeture automatique à la fin, quand plus personne ne compose.</p>
+      )}
+      {exam.auto_opened && exam.status === "open" && (
+        <p className="mt-1 text-xs text-blue-800" data-testid={`exam-auto-opened-${exam.code}`}>Ouvert automatiquement (plage horaire) · se fermera à la fin de la plage quand plus personne ne compose.</p>
+      )}
       <button
         className="mt-4 flex items-center justify-between rounded-lg border border-dashed border-blue-300 bg-blue-50/60 px-3 py-2 transition-colors hover:bg-blue-50"
         onClick={() => { navigator.clipboard?.writeText(exam.code); toast.success(`Code ${exam.code} copié`); }}

@@ -29,7 +29,7 @@ export const WindowsEditor = ({ value = [], onChange }) => {
   return (
     <div data-testid="windows-editor">
       <Label className="flex items-center gap-1.5"><CalendarClock className="h-4 w-4 text-blue-900" />Plages de disponibilité (date et heure)</Label>
-      <p className="mb-2 mt-1 text-xs text-slate-500">Sans plage, l'examen est accessible dès qu'il est « Ouvert ». Avec des plages, il doit être « Ouvert » <strong>et</strong> l'heure actuelle doit être dans une plage. Les élèves déjà en cours à la fin d'une plage peuvent terminer leur temps.</p>
+      <p className="mb-2 mt-1 text-xs text-slate-500">Sans plage, l'examen est accessible dès qu'il est « Ouvert ». Avec des plages, il doit être « Ouvert » <strong>et</strong> l'heure actuelle doit être dans une plage. Les élèves déjà en cours à la fin d'une plage peuvent terminer. <strong>Automatisation :</strong> un examen laissé en « Brouillon » avec des plages s'ouvre tout seul au début de la première plage et se referme à la fin de la dernière, dès que plus personne ne compose.</p>
       <div className="space-y-2">
         {value.map((w, i) => {
           const bad = w.start && w.end && new Date(w.end) <= new Date(w.start);
