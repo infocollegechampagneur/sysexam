@@ -5,7 +5,7 @@ import { TEXT_COLORS, HIGHLIGHTS, LINE_HEIGHTS } from "./extensions";
 
 const TABS = [["accueil", "Accueil"], ["insertion", "Insertion"]];
 
-export const Ribbon = ({ editor, font, setFont, fonts, sizes, testId, right }) => {
+export const Ribbon = ({ editor, font, setFont, fonts, sizes, testId, right, zoomCtl }) => {
   const [tab, setTab] = useState("accueil");
   const c = () => editor.chain().focus();
   const saved = useRef(null);
@@ -29,7 +29,7 @@ export const Ribbon = ({ editor, font, setFont, fonts, sizes, testId, right }) =
           <button key={id} type="button" onMouseDown={(e) => { e.preventDefault(); setTab(id); }} data-testid={`${testId}-tab-${id}`}
             className={`rounded-t-md px-3 py-1 text-xs font-medium transition-colors ${tab === id ? "bg-white text-blue-900 shadow-[0_-1px_0_#cbd5e1,1px_0_0_#cbd5e1,-1px_0_0_#cbd5e1]" : "text-slate-500 hover:text-slate-800"}`}>{label}</button>
         ))}
-        {right && <div className="ml-auto pb-1">{right}</div>}
+        <div className="ml-auto flex items-center gap-3 pb-1">{zoomCtl}{right}</div>
       </div>
       <div className="flex flex-wrap items-center gap-0.5 bg-white px-2 py-1">
         {tab === "accueil" ? (

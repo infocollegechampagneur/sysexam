@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { SpellCheck, BookOpen, BookMarked } from "lucide-react";
 import { Ribbon } from "@/components/editor/Ribbon";
+import { ZoomCtl } from "@/components/student/ZoomCtl";
 import { editorExtensions } from "@/components/editor/extensions";
 import { SpellCheck as SpellCheckExt } from "@/components/editor/spellcheck";
 import { SpellPopover } from "@/components/editor/SpellPopover";
@@ -16,6 +17,7 @@ export const loadFont = () => { try { const v = JSON.parse(localStorage.getItem(
 
 export const RichEditor = ({ value, onChange, spellcheck = false, spellLanguage = "fr-CA", testId = "rich-editor", minHeight = 260, placeholder, allowPaste = false, antidote }) => {
   const [font, setFontS] = useState(loadFont);
+  const [zoom, setZoom] = useState(1);
   const setFont = (patch) => setFontS((f) => { const n = { ...f, ...patch }; localStorage.setItem(FONT_KEY, JSON.stringify(n)); return n; });
   const editor = useEditor({
     extensions: [...editorExtensions(), ...(spellcheck ? [SpellCheckExt.configure({ language: spellLanguage, sessionToken: sessionStorage.getItem("exam_token") })] : [])],
@@ -58,7 +60,7 @@ export const RichEditor = ({ value, onChange, spellcheck = false, spellLanguage 
   };
   return (
     <div data-answer-zone="" className="overflow-hidden rounded-lg border border-slate-300 bg-white" style={{ "--editor-min": `${minHeight}px` }}>
-      <Ribbon editor={editor} font={font} setFont={setFont} fonts={FONTS} sizes={SIZES} testId={testId} right={antidote && (
+      <Ribbon editor={editor} font={font} setFont={setFont} fonts={FONTS} sizes={SIZES} testId={testId} zoomCtl={<ZoomCtl zoom={zoom} setZoom={setZoom} testId={`${testId}-zoom`} />} right={antidote && (
         <div className="flex items-center gap-1">
           {antidoteApiAvailable() && (
             <>
@@ -79,7 +81,7 @@ export const RichEditor = ({ value, onChange, spellcheck = false, spellLanguage 
         </div>
       )} />
       <div className="relative">
-        <EditorContent editor={editor} style={{ fontFamily: `"${font.family}", sans-serif`, fontSize: `${font.size}pt` }} data-testid={`${testId}-content`} />
+        <EditorContent editor={editor} style={{ fontFamily: `"${font.family}", sans-serif`, fontSize: `${font.size}pt`, zoom }} data-testid={`${testId}-content`} />
         {spellcheck && <SpellPopover editor={editor} />}
       </div>
     </div>

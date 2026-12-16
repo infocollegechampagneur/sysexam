@@ -38,6 +38,7 @@ const AnnotationBox = ({ a, pageW, readOnly, onChange, onDelete, onDragStart, id
 };
 
 import { InkLayer, PenTools, PEN_COLORS } from "@/components/student/InkLayer";
+import { ZoomCtl } from "@/components/student/ZoomCtl";
 
 export const HL_COLORS = [
   { id: "yellow", hex: "#FDE047", label: "Jaune" },
@@ -134,6 +135,7 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
   const [draft, setDraft] = useState(null);
   const [hlColor, setHlColor] = useState(HL_COLORS[0].hex);
   const [penColor, setPenColor] = useState(PEN_COLORS[0][0]);
+  const [zoom, setZoom] = useState(1);
   const [width, setWidth] = useState(800);
   const [selText, setSelText] = useState("");
   const [speaking, setSpeaking] = useState(false);
@@ -298,13 +300,17 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
           <ModeBtn m="underline" icon={UnderlineIcon} label="Souligner" testId="annotator-underline-btn" />
           <span className="mx-1 h-6 w-px bg-slate-200" />
           <PenTools mode={mode} setMode={setMode} color={penColor} setColor={setPenColor} testId="annotator-pen" />
+          <span className="mx-1 h-6 w-px bg-slate-200" />
+          <ZoomCtl zoom={zoom} setZoom={setZoom} testId="pdf-zoom" />
           <span className="text-xs text-slate-500" data-testid="annotator-counts">
             {texts.length} zone(s) de texte · {marks} marque(s) · {pens.length} trait(s) · {mode === "pen" ? "dessinez avec la souris" : mode === "eraser" ? "cliquez un trait pour l'effacer" : mode === "highlight" || mode === "underline" ? "glissez sur le passage" : mode === "text" ? "cliquez où placer la zone" : hasText ? (selText ? `texte sélectionné : ${readAloud ? "Lire, " : ""}Surligner ou Souligner` : "glissez la souris sur le texte pour le sélectionner") : "survolez une marque pour la retirer"}
           </span>
           {pages.length > 0 && !hasText && <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800" title="Ce PDF est une image (numérisation) : le texte ne peut pas être sélectionné ni lu à voix haute. Demandez à l'enseignant un PDF créé depuis Word." data-testid="pdf-no-text-badge"><MousePointer2 className="h-3 w-3" />Texte non sélectionnable (PDF numérisé)</span>}
         </div>
       )}
-      <div ref={wrap} className="mx-auto max-w-[900px] space-y-4 p-4">
+      {readOnly && <div className="flex justify-end px-4 pt-3"><ZoomCtl zoom={zoom} setZoom={setZoom} testId="pdf-zoom" /></div>}
+      <div className="overflow-x-auto">
+      <div ref={wrap} className="mx-auto space-y-4 p-4" style={{ width: `${Math.round(900 * zoom)}px`, maxWidth: zoom <= 1 ? "100%" : undefined }}>
         {error && <p className="text-sm text-rose-700">Impossible de charger le PDF.</p>}
         {!pages.length && !error && <div className="grid place-items-center p-10"><Loader2 className="h-5 w-5 animate-spin text-blue-900" /></div>}
         {pages.map((p, i) => (
@@ -327,6 +333,7 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
             ))}
           </div>
         ))}
+      </div>
       </div>
     </div>
   );
