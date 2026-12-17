@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Copy, Pencil, BarChart3, Trash2, FileText, ListChecks, PenLine, Users, AlertTriangle, ClipboardList, CalendarClock, CopyPlus, Search, X } from "lucide-react";
+import { Plus, Copy, Pencil, BarChart3, Trash2, FileText, ListChecks, PenLine, Users, AlertTriangle, ClipboardList, CalendarClock, CopyPlus, Search, X, Radio } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
 import { fmtWindow } from "@/components/WindowsEditor";
@@ -71,6 +71,7 @@ const ExamCard = ({ exam, onDelete, isAdmin }) => {
       </div>
       <div className="mt-3 flex gap-4 text-xs text-slate-500">
         <span>{exam.session_count} copie(s)</span>
+        {exam.active_count > 0 && <span className="inline-flex items-center gap-1 font-medium text-emerald-700" data-testid={`exam-live-${exam.code}`}><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />{exam.active_count} élève(s) en train de composer</span>}
         {exam.flagged_count > 0 && <span className="text-amber-700">{exam.flagged_count} avec infraction(s)</span>}
         {exam.locked_count > 0 && <span className="font-semibold text-rose-700" data-testid={`exam-locked-count-${exam.code}`}>{exam.locked_count} bloquée(s)</span>}
       </div>
@@ -106,6 +107,7 @@ export default function Dashboard() {
   const [exams, setExams] = useState(null);
   const [q, setQ] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [onlyLive, setOnlyLive] = useState(false);
   const load = () => api.get("/exams", { params: showAll && isAdmin ? { all: 1 } : {} }).then((r) => setExams(r.data)).catch((e) => toast.error(formatErr(e)));
   useEffect(() => { load(); }, [showAll]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -117,7 +119,8 @@ export default function Dashboard() {
 
   const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const nq = norm(q.trim());
-  const list = (exams || []).filter((e) => !nq || norm(e.title).includes(nq) || norm(e.code).includes(nq) || norm(e.subject).includes(nq) || norm(e.owner_name).includes(nq));
+  const liveCount = (exams || []).filter((e) => e.active_count > 0).length;
+  const list = (exams || []).filter((e) => (!onlyLive || e.active_count > 0) && (!nq || norm(e.title).includes(nq) || norm(e.code).includes(nq) || norm(e.subject).includes(nq) || norm(e.owner_name).includes(nq)));
   return (
     <TeacherLayout>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -139,7 +142,12 @@ export default function Dashboard() {
         {isAdmin && <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700" data-testid="admin-all-exams-toggle">
           <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} className="h-4 w-4 accent-blue-900" data-testid="admin-all-exams-checkbox" />Tous les examens de l'école (administration)
         </label>}
-        {exams && nq && <span className="text-sm text-slate-500" data-testid="exam-search-count">{list.length} résultat(s)</span>}
+        <button type="button" onClick={() => setOnlyLive((v) => !v)} aria-pressed={onlyLive} data-testid="live-exams-filter-btn"
+          className={`inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors ${onlyLive ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
+          <Radio className={`h-4 w-4 ${liveCount ? "animate-pulse" : ""}`} />Voir les examens en cours
+          <span className={`rounded-full px-1.5 text-xs ${onlyLive ? "bg-white/20" : liveCount ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"}`} data-testid="live-exams-count">{liveCount}</span>
+        </button>
+        {exams && (nq || onlyLive) && <span className="text-sm text-slate-500" data-testid="exam-search-count">{list.length} résultat(s)</span>}
       </div>
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat icon={ClipboardList} label="Examens ouverts" value={list.filter((e) => e.status === "open").length} testId="stat-open-exams" />

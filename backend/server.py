@@ -1062,8 +1062,10 @@ async def list_exams(all: bool = False, user: dict = Depends(current_teacher)):
     mine = {e["id"] for e in await db.exams.find(access, {"_id": 0, "id": 1}).to_list(500)} if show_all else None
     owner_ids = {e["teacher_id"] for e in exams if e["teacher_id"] != user["id"]}
     names = {u["id"]: u["name"] for u in await db.users.find({"id": {"$in": list(owner_ids)}}, {"_id": 0, "id": 1, "name": 1}).to_list(500)} if owner_ids else {}
+    since_live = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
     for e in exams:
         e["session_count"] = await db.sessions.count_documents({"exam_id": e["id"]})
+        e["active_count"] = await db.sessions.count_documents({"exam_id": e["id"], "status": "in_progress", "last_seen": {"$gte": since_live}}) if e.get("status") == "open" else 0
         e["flagged_count"] = await db.sessions.count_documents({"exam_id": e["id"], "violations": {"$gt": 0}})
         e["locked_count"] = await db.sessions.count_documents({"exam_id": e["id"], "status": "locked"})
         e["is_manager"] = e["teacher_id"] != user["id"]
