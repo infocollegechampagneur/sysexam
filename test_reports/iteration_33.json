@@ -1,0 +1,46 @@
+{
+  "summary": "E2E test of the attendance (présences) + Secrétariat role feature. Admin created the secretary account in the UI (the 'Secrétariat' role option is there). It did not exist before: an earlier script had deleted it. Teacher: built an exam with a time window and a 3-name roster, saved it, and the roster stayed after a reload. Results > Présences tab works: date button from the window, AM/PM switch, Present/Absent buttons, save toast, marks kept after reload, 'Tous présents'. Secretary: forced password change on first login, then sent to /secretariat. Date, period and status filters, summary counts, groups/rows, CSV (correct content, BOM, ';' separator) and the print button all work. A secretary on /enseignant or /enseignant/comptes is sent to /secretariat, and GET /api/exams and /api/exams/{id}/attendance return 403. Regression: dashboard and the 'Copies et surveillance' tab still load. Found 1 real frontend bug (a race condition in the Secretariat filters) and 3 minor issues.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "DELETE /api/exams/{id}", "issue": "Deleting an exam does not delete its db.attendance records. The secretary still sees them, under the title of an exam that no longer exists (confirmed: 5 leftover records after the UI exam was deleted). Decide whether this is wanted (history) or a cascade delete is needed."},
+      {"endpoint": "GET /api/exams/{id}/attendance", "issue": "Line ~379 calls datetime.fromisoformat on window starts without try/except (exam_dates does catch it). A badly formed window start would return 500."},
+      {"endpoint": "PUT /api/exams/{id}/attendance", "issue": "Marks are accepted for any name, even names not on the roster, and the regex date allows impossible dates like 2026-99-99. Renaming someone on the roster leaves old marks behind."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Secretariat.jsx load()", "issue": "Race condition: an old response can overwrite a newer one. If the date filter changes before the first load (today's date) finishes, the first response arrives last and replaces the data. The summary then shows the new date (e.g. 'vendredi 18 décembre') with 0 inscriptions and the empty state, and CSV/print are disabled, even though records exist. Reproduced 3/3 times (StrictMode runs the first load twice, so the second today-request arrives last). The same can happen when changing filters quickly. Fix: ignore stale responses with a request id/ref or AbortController in load(), or use a cancelled flag in the effect.", "selector": "[data-testid=secretariat-summary]", "priority": "MEDIUM"},
+      {"component": "Users.jsx UserRow", "issue": "Secretary accounts appear as 'Enseignant·e' in the role badge (line ~94 only handles admin/teacher). The toggle offers 'Nommer admin' and would switch the role between admin and teacher, losing 'secretary'. Add a 'Secrétariat' badge and adjust the role toggle.", "selector": "[data-testid^=user-role-]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Secretary forced password change", "issue": "/enseignant/mot-de-passe uses TeacherLayout. The secretary sees the teacher nav (Examens, Classes, bell, Espace élève), and the bell calls GET /api/help-requests, which returns 403 twice. The flow still ends on /secretariat correctly.", "affected_selectors": ["[data-testid=change-password-form]"]}
+    ],
+    "design_issues": [
+      {"screen": "ExamBuilder co-managers / help recipients lists", "issues": ["Secretary accounts (e.g. 'TEST Secrétariat') appear as colleagues you can pick as co-manager or help-alert recipient. Leave out role=secretary."]},
+      {"screen": "AttendancePanel", "issues": ["Switching date or period while there are unsaved changes ('non enregistré') reloads and throws away the marks without warning."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter33_attendance_secretary.py", "/app/test_reports/pytest/iter33.xml"],
+  "action_items": [
+    "Fix the stale-response race in Secretariat.jsx load() (request id or AbortController)",
+    "Users.jsx: show a 'Secrétariat' role badge; don't offer the admin<->teacher toggle for secretaries, or handle it properly",
+    "Leave secretary accounts out of the managers and help_recipients lists in ExamBuilder",
+    "Decide whether attendance records are deleted with the exam (cascade on DELETE /api/exams/{id})",
+    "Optional: guard fromisoformat in get_attendance; warn about unsaved marks in AttendancePanel; give the secretary a minimal layout on the change-password page"
+  ],
+  "critical_code_review_comments": [
+    "Secretariat.jsx useEffect/load has no stale-response guard (confirmed bug)",
+    "server.py get_attendance line ~379: fromisoformat without try/except",
+    "server.py is 2270+ lines; attendance/secretariat routes could be moved to their own module",
+    "Access control is good: current_teacher blocks the secretary on every path except /api/secretariat and /api/auth/, and current_secretary allows secretary+admin"
+  ],
+  "updated_files": ["/app/backend/tests/test_iter33_attendance_secretary.py"],
+  "success_rate": {"backend": "100% (6/6 pytest)", "frontend": "~90% (all requested flows pass; race bug and role-badge bug found)"},
+  "test_credentials": "Admin lynchs2757@gmail.com / Enseignant2026!. Secretary test_secretariat@example.com / Secret12345! (role=secretary, re-created through the UI in this iteration, password already changed). It was missing at the start, probably deleted by /tmp/t_att.py. It is kept for the next tests and should be added to /app/memory/test_credentials.md.",
+  "seed_data_creation": "Created the secretary user test_secretariat@example.com (kept). Created exams TEST_Presences UI and TEST_att_pytest; both were deleted, along with their attendance records (by exam_id).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Playwright browser timezone is UTC, so a window entered as 13:00 is saved as 13:00Z (08:00 Toronto) and the default period becomes AM. For the Secretariat race, wait about 2.5 s after the page loads before changing the date, unless you are checking the race fix (fill the date right after load; it should show the records). Regression file: tests/test_iter33_attendance_secretary.py.",
+  "rca of the issue": "Secretariat race: the effect runs load() each time date/period/status change, and every response calls setData without checking that it still matches the current filters. In dev, StrictMode fires two requests for today's date; one of them arrives after the request for the chosen date and overwrites it. Reproduction: log in as the secretary and immediately fill secretariat-date=2026-12-18 while records exist for that date: the summary shows 0. Fix: let only the latest request call setData (useRef counter, or an AbortController in the effect cleanup)."
+}

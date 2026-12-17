@@ -1010,7 +1010,7 @@ async def exam_teams_test(exam_id: str, user: dict = Depends(current_teacher)):
 
 @api.get("/teachers")
 async def list_teachers(user: dict = Depends(current_teacher)):
-    users = await db.users.find({"active": {"$ne": False}}, {"_id": 0, "id": 1, "name": 1, "email": 1, "role": 1, "teams_webhook": 1}).sort("name", 1).to_list(1000)
+    users = await db.users.find({"active": {"$ne": False}, "role": {"$ne": "secretary"}}, {"_id": 0, "id": 1, "name": 1, "email": 1, "role": 1, "teams_webhook": 1}).sort("name", 1).to_list(1000)
     return [{"id": u["id"], "name": u["name"], "email": u["email"], "role": u["role"], "teams_configured": bool(u.get("teams_webhook"))} for u in users]
 
 

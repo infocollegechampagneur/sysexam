@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Printer, Download, LogOut, Loader2, ClipboardList, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -19,17 +19,19 @@ export default function Secretariat() {
   const [status, setStatus] = useState("all");
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
+  const reqId = useRef(0);
 
   const load = useCallback(async () => {
+    const my = ++reqId.current;
     setBusy(true);
-    try { const { data: r } = await api.get("/secretariat/attendance", { params: { date: date || undefined, period, status } }); setData(r); }
-    catch (e) { toast.error(formatErr(e)); } finally { setBusy(false); }
+    try { const { data: r } = await api.get("/secretariat/attendance", { params: { date: date || undefined, period, status } }); if (my === reqId.current) setData(r); }
+    catch (e) { if (my === reqId.current) toast.error(formatErr(e)); } finally { if (my === reqId.current) setBusy(false); }
   }, [date, period, status]);
   useEffect(() => { load(); }, [load]);
 
   const csv = () => {
     const lines = [["Date", "Période", "Examen", "Enseignant·e", "Élève", "Statut", "Marqué par", "Marqué le"].join(";")];
-    for (const r of data.rows) lines.push([r.date, r.period, r.exam_title, r.teacher_name, r.name, STATUS[r.status]?.[0] || r.status, r.marked_by_name || "", r.marked_at?.slice(0, 16).replace("T", " ") || ""].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";"));
+    for (const r of data.rows) lines.push([r.date, r.period, r.exam_title, r.teacher_name, r.name, STATUS[r.status]?.[0] || r.status, r.marked_by_name || "", r.marked_at ? new Date(r.marked_at).toLocaleString("fr-CA") : ""].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";"));
     const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `presences_${date || "toutes"}_${period}_${status}.csv`; a.click();
   };
@@ -103,7 +105,7 @@ export default function Secretariat() {
                     <tr key={r.id || r.name} className="border-t border-slate-100" data-testid="secretariat-row">
                       <td className="py-1.5 font-medium text-slate-800">{r.name}</td>
                       <td className={`py-1.5 font-medium ${STATUS[r.status]?.[1] || ""}`}>{STATUS[r.status]?.[0] || r.status}</td>
-                      <td className="py-1.5 text-xs text-slate-500 print:hidden">{r.marked_by_name} · {r.marked_at?.slice(11, 16)}</td>
+                      <td className="py-1.5 text-xs text-slate-500 print:hidden">{r.marked_by_name} · {r.marked_at ? new Date(r.marked_at).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" }) : ""}</td>
                     </tr>
                   ))}
                 </tbody>

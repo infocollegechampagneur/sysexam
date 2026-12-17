@@ -90,8 +90,8 @@ const UserRow = ({ u, me, onChanged, i }) => {
         <p className="text-xs text-slate-500">{u.email}</p>
       </td>
       <td className="py-3 pr-3">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${u.role === "admin" ? "bg-blue-100 text-blue-900" : "bg-slate-100 text-slate-700"}`} data-testid={`user-role-${i}`}>
-          {u.role === "admin" && <ShieldCheck className="h-3 w-3" />}{u.role === "admin" ? "Admin" : "Enseignant·e"}
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${u.role === "admin" ? "bg-blue-100 text-blue-900" : u.role === "secretary" ? "bg-indigo-100 text-indigo-800" : "bg-slate-100 text-slate-700"}`} data-testid={`user-role-${i}`}>
+          {u.role === "admin" && <ShieldCheck className="h-3 w-3" />}{u.role === "admin" ? "Admin" : u.role === "secretary" ? "Secrétariat" : "Enseignant·e"}
         </span>
       </td>
       <td className="py-3 pr-3 text-xs">
@@ -100,9 +100,15 @@ const UserRow = ({ u, me, onChanged, i }) => {
       </td>
       <td className="py-3 text-right">
         <div className="flex flex-wrap justify-end gap-1.5">
-          <Button size="sm" variant="outline" onClick={() => upd({ role: u.role === "admin" ? "teacher" : "admin" }, "Rôle modifié")} disabled={self} data-testid={`user-toggle-role-${i}`}>
-            <ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.role === "admin" ? "Retirer admin" : "Nommer admin"}
-          </Button>
+          {u.role === "secretary" ? (
+            <Button size="sm" variant="outline" onClick={() => upd({ role: "teacher" }, "Compte converti en enseignant·e")} disabled={self} data-testid={`user-toggle-role-${i}`}>
+              <ShieldCheck className="mr-1 h-3.5 w-3.5" />Convertir en enseignant·e
+            </Button>
+          ) : (
+            <Button size="sm" variant="outline" onClick={() => upd({ role: u.role === "admin" ? "teacher" : "admin" }, "Rôle modifié")} disabled={self} data-testid={`user-toggle-role-${i}`}>
+              <ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.role === "admin" ? "Retirer admin" : "Nommer admin"}
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={reset} data-testid={`user-reset-password-${i}`}><KeyRound className="mr-1 h-3.5 w-3.5" />Mot de passe</Button>
           <Button size="sm" variant="outline" onClick={() => upd({ active: u.active === false }, u.active === false ? "Compte réactivé" : "Compte désactivé")} disabled={self}
             className={u.active === false ? "text-emerald-700" : "text-rose-700"} data-testid={`user-toggle-active-${i}`}>
