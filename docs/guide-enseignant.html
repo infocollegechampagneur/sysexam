@@ -62,7 +62,7 @@
       <li>comment surveiller en direct, répondre aux demandes d'aide, corriger et exporter.</li>
     </ul>
   </div>
-  <div class="meta">Version du guide : novembre 2026 · Application Windows 1.2.9+ (mise à jour automatique) · Conçu par le Collège Champagneur</div>
+  <div class="meta">Version du guide : décembre 2026 · Application Windows 1.3.16+ (1.3.19 recommandée) · Conçu par le Collège Champagneur</div>
 </section>
 
 <section class="toc">
@@ -70,9 +70,9 @@
   <ol>
     <li>Comprendre MonExamEnLigne en 2 minutes</li>
     <li>Se connecter et gérer son profil</li>
-    <li>Le tableau de bord enseignant</li>
+    <li>Le tableau de bord enseignant (recherche, examens en cours, ouverture automatique)</li>
     <li>Créer un examen — étape 1 : informations (classe, gestionnaires, plages de disponibilité)</li>
-    <li>Créer un examen — étape 2 : type et contenu</li>
+    <li>Créer un examen — étape 2 : type et contenu (éditeur façon Word, correcteur, crayon, zoom)</li>
     <li>Créer un examen — étape 3 : outils et sécurité</li>
     <li>Tester l'examen comme un élève (aperçu)</li>
     <li>Le jour de l'examen : ce que vit l'élève</li>
@@ -81,6 +81,8 @@
     <li>Corriger, noter et exporter (sélection d'élèves, PDF annotés groupés)</li>
     <li>Réutiliser un examen (dupliquer, vider les copies), statistiques et banque de questions</li>
     <li>Listes de classe</li>
+    <li>Présences et absences (onglet Présences, compte Secrétariat)</li>
+    <li>Pour les administrateurs (groupe « Examen décembre / juin », examens en cours, comptes)</li>
     <li>Questions fréquentes et dépannage</li>
   </ol>
 </section>
@@ -115,6 +117,8 @@
 <table>
   <tr><th style="width:30%">Élément</th><th>À quoi ça sert</th></tr>
   <tr><td>Compteurs</td><td>Nombre d'examens, d'examens ouverts et d'élèves en cours.</td></tr>
+  <tr><td>Recherche</td><td>Champ <em>Rechercher un examen par code ou par titre</em> : filtre la liste au fur et à mesure (titre, code, matière, nom du créateur ; accents et majuscules ignorés).</td></tr>
+  <tr><td><span class="btn">Voir les examens en cours</span></td><td>N'affiche que les examens où au moins un élève a été actif dans les 10 dernières minutes (pastille avec le nombre). Chaque carte concernée indique « n élève(s) en train de composer ».</td></tr>
   <tr><td>Bandeau « En pause »</td><td>Apparaît si un de vos examens est en pause, avec un bouton pour reprendre.</td></tr>
   <tr><td>Liste « Mes examens »</td><td>Une carte par examen : titre, matière, code, statut (<em>Brouillon</em>, <em>Ouvert</em>, <em>Fermé</em>), outils permis.</td></tr>
   <tr><td><span class="btn">Suivi</span></td><td>Ouvre la surveillance en direct et la correction (section 9 et 11).</td></tr>
@@ -123,7 +127,7 @@
   <tr><td><span class="btn red">Supprimer</span></td><td>Supprime l'examen <strong>et toutes les copies</strong>. Pour vider seulement les copies, voir section 12.</td></tr>
   <tr><td><span class="btn">Créer un examen</span></td><td>Lance l'éditeur en trois étapes (sections 4 à 6).</td></tr>
 </table>
-<div class="tip"><b>Statuts</b> <strong>Brouillon</strong> : invisible pour les élèves. <strong>Ouvert</strong> : les élèves peuvent entrer le code. <strong>Fermé</strong> : plus personne ne peut rejoindre ; les copies restent consultables. Le statut se change dans l'éditeur (liste déroulante en haut) puis <span class="btn">Enregistrer</span>.</div>
+<div class="tip"><b>Statuts</b> <strong>Brouillon</strong> : invisible pour les élèves. <strong>Ouvert</strong> : les élèves peuvent entrer le code. <strong>Fermé</strong> : plus personne ne peut rejoindre ; les copies restent consultables. Le statut se change dans l'éditeur (liste déroulante en haut) puis <span class="btn">Enregistrer</span>. <strong>Automatique :</strong> un examen laissé en <em>Brouillon</em> avec une plage horaire s'ouvre tout seul au début de la plage (« Ouverture automatique… » sur la carte) et se referme tout seul une fois la plage terminée et plus aucun élève actif depuis 10 minutes. Un examen ouvert à la main n'est jamais fermé automatiquement.</div>
 
 <h2 class="pb">4. Créer un examen — étape 1 : informations</h2>
 <ol class="steps">
@@ -133,9 +137,10 @@
   <li><strong>Liste de classe</strong> (facultatif) : si vous en choisissez une, seuls les élèves inscrits (nom + matricule) peuvent rejoindre (voir section 13).</li>
   <li><strong>Collègues avertis quand un élève demande de l'aide</strong> : cochez les surveillant·e·s ou technicien·ne·s qui doivent recevoir les alertes « J'ai besoin d'aide » en plus de vous.</li>
   <li><strong>Gestionnaires de l'examen</strong> : cochez les collègues qui doivent pouvoir gérer cet examen <em>comme vous</em> (il apparaît dans leur tableau de bord ; ils peuvent le modifier, le surveiller, le corriger, l'exporter, vider les copies). Seul le propriétaire peut le supprimer. Pratique pour un remplaçant, un co-enseignant ou le technicien qui surveille la salle.</li>
+  <li><strong>Liste des élèves (présences)</strong> (facultatif) : un nom par ligne. Elle alimente l'onglet <em>Présences</em> du Suivi (section 14) ; vide, la liste de classe associée est utilisée.</li>
   <li><strong>Plages de disponibilité</strong> (facultatif) : <span class="btn">Ajouter une plage</span> → date et heure de <strong>début</strong> et de <strong>fin</strong>. Vous pouvez en ajouter plusieurs (ex. groupe 201 lundi 9 h–10 h, groupe 202 mardi 13 h–14 h). L'examen doit être <em>Ouvert</em> <strong>et</strong> dans une plage pour que les élèves puissent entrer le code ; hors plage, ils voient « L'examen n'est pas disponible pour le moment » avec la prochaine plage. <strong>Sans plage</strong>, l'examen ouvert est disponible en tout temps. Un élève déjà commencé peut terminer même si la plage se ferme.</li>
 </ol>
-<div class="tip"><b>Plages ou statut ?</b> Le statut (Brouillon / Ouvert / Fermé) reste l'interrupteur principal. Les plages servent à <em>programmer</em> l'ouverture : vous pouvez mettre l'examen Ouvert la veille, il ne deviendra accessible qu'à l'heure prévue. Les heures sont celles de l'école (Montréal).</div>
+<div class="tip"><b>Plages ou statut ?</b> Le statut (Brouillon / Ouvert / Fermé) reste l'interrupteur principal. Les plages servent à <em>programmer</em> l'ouverture : vous pouvez mettre l'examen Ouvert la veille, il ne deviendra accessible qu'à l'heure prévue. Les heures sont celles de l'école (Montréal). La date et l'heure de la plage servent aussi de date/période (AM 9 h–midi, PM 13 h–16 h) pour les présences.</div>
 
 <h2>5. Créer un examen — étape 2 : type et contenu</h2>
 <h3>Formulaire</h3>
@@ -146,7 +151,16 @@
   <li><span class="btn">Importer depuis la banque</span> : réutilisez des questions de vos examens précédents (recherche par texte, type, matière). L'icône signet sur une question l'enregistre explicitement dans la banque.</li>
 </ul>
 <h3>Rédaction</h3>
-<p>Écrivez le <strong>sujet de la rédaction</strong>. L'élève dispose d'un éditeur de texte enrichi (gras, italique, listes, titres) et d'un compteur de mots en direct.</p>
+<p>Écrivez le <strong>sujet de la rédaction</strong>. L'élève dispose d'un éditeur <strong>façon Word</strong> et d'un compteur de mots en direct.</p>
+<h3>La zone de réponse façon Word (rédaction, développements, documents Word)</h3>
+<table>
+  <tr><th style="width:30%">Onglet / outil</th><th>Ce que l'élève peut faire</th></tr>
+  <tr><td>Onglet <strong>Accueil</strong></td><td>Police (Verdana 14 par défaut) et taille, gras, italique, souligné, barré, indice/exposant, <strong>couleur du texte</strong> et <strong>surligneur</strong> (palettes simples), effacer la mise en forme, listes, retrait ±, alignement gauche/centré/droite/justifié, interligne, annuler/rétablir. Police et taille s'appliquent au texte sélectionné, ou à toute la zone s'il n'y a pas de sélection.</td></tr>
+  <tr><td>Onglet <strong>Insertion</strong></td><td>Tableau 3×3 (ajouter/retirer ligne ou colonne, supprimer), ligne horizontale, titre.</td></tr>
+  <tr><td><strong>Zoom</strong> 🔍− / 100 % / 🔍+</td><td>Agrandit l'affichage de 60 % à 200 % sans changer la taille de police enregistrée ; le niveau choisi est mémorisé sur le poste.</td></tr>
+  <tr><td><strong>Correcteur</strong></td><td>Si le réglage « Correcteur orthographique et grammatical » est coché (étape 3) : orthographe soulignée en <span style="color:#dc2626">rouge</span>, grammaire/accords en <span style="color:#2563eb">bleu</span>, environ une seconde après la frappe. Un clic sur le mot ouvre les suggestions (un clic remplace) et « Ignorer ». Français et anglais ; moteur installé sur le serveur de l'école.</td></tr>
+  <tr><td>Antidote</td><td>Boutons <span class="btn">Dictionnaires</span>, <span class="btn">Guides</span> et <span class="btn green">Corriger avec Antidote</span> (application Windows avec Antidote installé) — aussi dans les zones de texte des PDF.</td></tr>
+</table>
 <h3>Document téléversé</h3>
 <p>Téléversez votre <strong>PDF ou Word (.docx)</strong>, 20 Mo max. Choisissez ensuite le mode de réponse :</p>
 <ul>
@@ -154,9 +168,10 @@
   <li><strong>Réponse dans le document</strong> (PDF seulement) : l'élève écrit directement sur les pages du PDF ; vous récupérez ensuite un « PDF annoté ».</li>
 </ul>
 <div class="tip"><b>Lecture à voix haute et marques précises sur les PDF</b> Deux boutons en tête de la barre d'outils : <span class="btn">Sélectionner</span> (actif par défaut : l'élève glisse la souris sur le texte, qui se surligne en bleu au passage) et <span class="btn">Lire</span>, qui lit la sélection avec la voix française de Windows — sans logiciel supplémentaire ; <span class="btn">Arrêter</span> interrompt la lecture. Le bouton « Lire » est <strong>optionnel</strong> : Réglages → « Bouton « Lire » dans les PDF » (activé par défaut) ; décochez-le pour les examens où la lecture à voix haute n'est pas permise. Les élèves équipés de WordQ ou Lexibar peuvent aussi faire lire la même sélection par leur outil habituel. Texte sélectionné, un clic sur <span class="btn">Surligner</span> ou <span class="btn">Souligner</span> pose la marque exactement sur les mots choisis (une marque par ligne). <strong>PDF numérisés</strong> : au téléversement, l'application détecte l'absence de texte et lance une <strong>reconnaissance automatique (OCR, français + anglais)</strong> en arrière-plan (10 s à 2 min) ; un message sous la zone de téléversement indique « en cours » puis « texte reconnu ». Pour une qualité optimale, préférez tout de même un PDF exporté depuis Word.</div>
+<div class="tip"><b>Dans un PDF : zone de texte, crayon, zoom</b> La <strong>zone de texte</strong> créée d'un clic s'étend jusqu'à la marge droite ; une poignée bleue sur son bord droit permet de l'élargir ou de la rétrécir. Le <span class="btn">✎ Crayon</span> (4 couleurs) permet de dessiner à main levée — relier des points, entourer, tracer une flèche — et la <span class="btn">Gomme</span> efface un trait d'un clic ; le crayon existe aussi sur les documents Word. Le <strong>zoom</strong> (60–200 %) agrandit les pages sans déplacer les annotations. La <strong>sélection de texte</strong> respecte les colonnes et les encadrés : glisser sur plusieurs lignes d'une colonne ne sélectionne pas la colonne voisine. Le PDF annoté exporté reproduit exactement les retours à la ligne vus à l'écran.</div>
 <h3>Jusqu'à 5 documents : les onglets</h3>
 <p>Sous le document principal, la section <strong>Documents supplémentaires (n/5)</strong> permet d'ajouter jusqu'à quatre autres PDF ou Word (textes à lire, images, grilles, lexique…). L'élève voit alors une <strong>rangée d'onglets numérotés</strong> au-dessus du document et passe de l'un à l'autre d'un clic ; l'onglet 1 est toujours le document principal (c'est lui qui porte le mode de réponse « dans le document » s'il est choisi). Chaque document a sa propre reconnaissance de texte (OCR) et, si WordQ, Lexibar ou Antidote est permis, son texte est <strong>sélectionnable, lisible par l'outil et copiable</strong> vers la zone de réponse.</p>
-<div class="tip"><b>Titre de l'onglet</b> Sous chaque document, le champ <em>Titre de l'onglet</em> remplace le nom du fichier par un titre court (ex. « Texte 1 », « Carte », « Grille »). Laissez-le vide pour afficher le nom du fichier. La <strong>consigne de la zone de réponse</strong> est affichée à l'élève dans tous les modes, y compris « écrire directement dans le PDF » (bandeau bleu au-dessus du document).</div>
+<div class="tip"><b>Titre de l'onglet</b> Sous chaque document, le champ <em>Titre de l'onglet</em> remplace le nom du fichier par un titre court (ex. « Texte 1 », « Carte », « Grille »). Laissez-le vide pour afficher le nom du fichier. Chaque onglet garde sa propre position de lecture : revenir sur un document ramène l'élève exactement où il était. Les élèves peuvent <strong>écrire, annoter et dessiner</strong> dans les documents supplémentaires comme dans le principal ; un document seulement <em>lu</em> (sans aucune annotation) n'apparaît pas dans la copie remise ni dans les exports (mention « n document(s) de lecture non modifié(s) »). La <strong>consigne de la zone de réponse</strong> est affichée à l'élève dans tous les modes, y compris « écrire directement dans le PDF » (bandeau bleu au-dessus du document).</div>
 <div class="warn"><b>Enregistrez souvent</b> Le bouton <span class="btn">Enregistrer</span> en haut à droite sauvegarde l'examen. Le code de l'examen est attribué à la première sauvegarde.</div>
 
 <h2>6. Créer un examen — étape 3 : outils et sécurité</h2>
@@ -165,7 +180,7 @@
   <tr><td>Outils d'aide autorisés</td><td><strong>Antidote, WordQ et Lexibar sont cochés par défaut</strong> (logiciels du poste). Ajoutez au besoin Usito, WordReference (en ligne) ou décochez un outil pour l'interdire. L'élève ne voit que les outils cochés dans sa barre d'outils.</td></tr>
   <tr><td>Plein écran obligatoire</td><td>Dans un navigateur, l'élève doit rester en plein écran ; chaque sortie est consignée. Dans l'application Windows, le plein écran est permanent.</td></tr>
   <tr><td>Bloquer copier / coller</td><td>Interdit copier, couper, coller, glisser-déposer et clic droit. Sous-option <em>Autoriser le copier-coller à l'intérieur de l'examen</em> : l'élève peut déplacer son propre texte, mais coller un texte venu d'ailleurs est bloqué et signalé.</td></tr>
-  <tr><td>Correcteur du navigateur</td><td>Active ou non le soulignement orthographique du navigateur (désactivé par défaut pour les évaluations de français).</td></tr>
+  <tr><td>Correcteur orthographique et grammatical</td><td>Active le correcteur intégré (soulignements rouge/bleu et suggestions, voir section 5) et le choix de la langue : Français, Anglais ou détection automatique. Désactivé par défaut pour les évaluations de français.</td></tr>
   <tr><td>Application Windows obligatoire</td><td>Refuse l'accès depuis un simple navigateur : l'élève doit utiliser l'application MonExamEnLigne du poste (mode verrouillé).</td></tr>
   <tr><td>Code de sortie d'urgence</td><td>Dans l'application Windows, <span class="key">Ctrl+Alt+Maj+U</span> + ce code permet au personnel de sortir du mode verrouillé. Ne le donnez pas aux élèves ; chaque utilisation est notée.</td></tr>
   <tr><td>Signalements et blocage</td><td>Nombre de sorties/infractions permises avant le blocage automatique de la copie. Une fois bloquée, la copie attend votre décision (section 9).</td></tr>
@@ -193,8 +208,8 @@
   <li>L'élève ouvre l'application MonExamEnLigne (icône sur le bureau) ou le site web, entre le <strong>code</strong>, son <strong>nom</strong> et au besoin son <strong>matricule</strong>.</li>
   <li><strong>Écran d'accueil</strong> : titre, consignes, règles de l'examen et outils permis. Dans l'application Windows, le <strong>PreCheck</strong> liste les applications interdites ouvertes ; un bouton les ferme toutes. Impossible de commencer tant qu'il en reste.</li>
   <li>Il clique <span class="btn green">Commencer</span> : l'écran passe en plein écran verrouillé. <strong>Il n'y a aucune limite de temps</strong> : l'élève travaille jusqu'à ce qu'il remette sa copie (ou que vous la bloquiez).</li>
-  <li>Barre du haut : état « Enregistré », nombre de signalements, boutons des outils permis, bouton <span class="btn amber">J'ai besoin d'aide</span> et <span class="btn green">Remettre</span>.</li>
-  <li>Chaque sortie (changement de fenêtre, sortie du plein écran, collage externe…) affiche un avertissement et compte un signalement. Au seuil, la copie se <strong>bloque</strong> : l'élève ne peut plus écrire jusqu'à ce que vous le débloquiez.</li>
+  <li>Barre du haut : état « Enregistré », nombre de signalements, boutons des outils permis (« ouvrir » si l'outil est fermé, « devant » pour le ramener au premier plan — y compris ses fenêtres de configuration ou de profil), bouton <span class="btn amber">J'ai besoin d'aide</span> et <span class="btn green">Remettre</span>. Dans l'application Windows s'ajoutent le sélecteur de <strong>clavier</strong> (Français Canada, Canadien multilingue CSA, Anglais…) et les boutons de <strong>volume</strong> (baisser, sourdine, monter).</li>
+  <li>Chaque sortie <em>volontaire</em> (changement de fenêtre, sortie du plein écran, collage externe…) affiche un avertissement et compte un signalement. Une application qui s'ouvre toute seule en arrière-plan (Teams, Outlook, une mise à jour…) est <strong>fermée automatiquement</strong> par l'application Windows et notée « non compté » ; les outils permis (WordQ, Lexibar, Antidote) ne comptent jamais. Au seuil, la copie se <strong>bloque</strong> : l'élève ne peut plus écrire jusqu'à ce que vous le débloquiez.</li>
   <li>À la remise, une confirmation demande s'il reste des questions sans réponse, puis l'écran de <strong>confirmation de remise</strong> avec un numéro de confirmation s'affiche. Le bouton vert ferme l'application (ou ramène à l'accueil sur le web).</li>
 </ol>
 <div class="tip"><b>Panne, fermeture accidentelle, redémarrage</b> Rien n'est perdu : l'élève se reconnecte avec le même code, le même nom et le même matricule et reprend là où il était. Si la copie a été remise par erreur, vous pouvez la <strong>rouvrir</strong> (section 9).</div>
@@ -204,7 +219,7 @@
 <h3>Vue d'ensemble</h3>
 <ul>
   <li>Compteurs <strong>En cours / Bloqué / Remis</strong>, code de l'examen, bouton <span class="btn">Actualiser</span>.</li>
-  <li>Liste des copies à gauche : nom, matricule, progression (questions répondues ou nombre de mots), signalements, collages suspects, dernière activité. Cliquez sur une copie pour ouvrir son détail à droite.</li>
+  <li>Liste des copies à gauche : nom, matricule, progression (questions répondues ou nombre de mots), signalements, collages suspects, dernière activité. Pour les examens « réponse dans le document » : « n/X documents annotés » et une <strong>pastille rouge</strong> à côté du nom si l'élève n'a encore rien annoté. Cliquez sur une copie pour ouvrir son détail à droite.</li>
   <li>Bandeaux d'alerte : <strong>Élèves qui demandent de l'aide</strong> (jaune) et <strong>Examens bloqués</strong> (rouge).</li>
   <li>Alertes automatiques (notifications en bas à droite) : copie bloquée, collage important (plus de 40 mots d'un coup), nouvelle demande d'aide.</li>
 </ul>
@@ -224,9 +239,11 @@
   <tr><td><span class="btn">Débloquer</span></td><td>Pour une copie bloquée (par vous ou par le seuil). Vous pouvez joindre un message que l'élève devra lire. Les signalements peuvent être remis à zéro.</td></tr>
   <tr><td><span class="btn">Pause</span> (individuelle)</td><td>Met un seul élève en pause (sortie aux toilettes, intervention).</td></tr>
   <tr><td>Outils pour cet élève</td><td>Permet d'autoriser des outils pour lui seul (ex. Usito pour un élève avec plan d'intervention).</td></tr>
-  <tr><td><span class="btn">Rouvrir la copie</span></td><td>Pour une copie remise : l'élève peut se reconnecter et continuer.</td></tr>
+  <tr><td><span class="btn green">Remettre pour l'élève</span></td><td>Pour une copie en cours ou bloquée : remet la copie avec les dernières réponses enregistrées (élève parti sans remettre). L'historique indique qui l'a remise.</td></tr>
+  <tr><td><span class="btn">Rouvrir la copie</span></td><td>Pour une copie remise : l'élève peut se reconnecter et continuer. <strong>En lot :</strong> cochez plusieurs copies remises puis « Rouvrir la sélection ».</td></tr>
   <tr><td><span class="btn red">Supprimer</span></td><td>Supprime cette copie (par exemple une copie de test).</td></tr>
 </table>
+<p>Onglets de la page Suivi : <strong>Copies et surveillance</strong>, <strong>Statistiques par question</strong> et <strong>Présences</strong> (section 14).</p>
 <h3>Lire l'historique d'une copie</h3>
 <p>Le détail montre les <strong>événements</strong> horodatés : début, sorties de l'examen, collages (avec le texte collé et le pourcentage déjà présent dans la réponse), outils ouverts, messages lus, pauses, demandes d'aide, vérification du poste (nom de l'ordinateur, logiciels trouvés). Le bouton <span class="btn red">Rapport de surveillance (PDF)</span> en haut de la page exporte tout cela pour l'ensemble de la classe.</p>
 
@@ -276,7 +293,26 @@
 </ol>
 <div class="tip"><b>Sans liste de classe</b> l'examen est ouvert à toute personne ayant le code : pratique pour un test rapide, moins pour une évaluation officielle.</div>
 
-<h2 class="pb">14. Questions fréquentes et dépannage</h2>
+<h2 class="pb">14. Présences et absences</h2>
+<p>Le Collège peut produire des rapports de présence aux examens sans double saisie : vous cochez, le secrétariat consulte.</p>
+<ol class="steps">
+  <li>Dans l'examen, étape 1 : remplissez <strong>Liste des élèves (présences)</strong> (un nom par ligne) — ou associez une liste de classe — et ajoutez la <strong>plage horaire</strong> de la passation.</li>
+  <li>Le jour venu, page Suivi → onglet <strong>Présences</strong>. La <strong>date</strong> est proposée d'après la plage (ou choisissez-la) et la <strong>période</strong> (AM = 9 h à midi, PM = 13 h à 16 h) d'après l'heure de la plage.</li>
+  <li>Pour chaque élève : <span class="btn green">Présent</span> ou <span class="btn red">Absent</span>. Raccourcis : <span class="btn">Selon les connexions</span> (présent = l'élève s'est connecté à l'examen à cette date et période), <span class="btn">Tous présents</span>.</li>
+  <li><span class="btn">Enregistrer</span>. Le secrétariat voit aussitôt le rapport ; vous pouvez corriger à tout moment.</li>
+</ol>
+<div class="tip"><b>Rappel du secrétariat</b> Si un examen planifié n'a pas encore ses présences, le secrétariat peut vous envoyer un courriel « Présences à enregistrer » avec le lien direct vers l'onglet. Les comptes <strong>Secrétariat</strong> n'ont accès qu'aux rapports (date, AM/PM, présences/absences, enseignant, examen ; impression, PDF, Excel), jamais aux copies.</div>
+
+<h2 class="pb">15. Pour les administrateurs</h2>
+<table>
+  <tr><th style="width:30%">Où</th><th>Quoi</th></tr>
+  <tr><td>Comptes → Alertes d'aide</td><td><strong>Groupe « Examen décembre / juin »</strong> : cochez les membres (direction, surveillants) puis la case « appliquer à tous les examens ». Tant qu'elle est cochée, les membres sont gestionnaires de <em>tous</em> les examens et reçoivent les demandes d'aide ; décochée, tout revient à la normale. Chaque enseignant peut aussi lier un seul examen au groupe (case dans l'éditeur).</td></tr>
+  <tr><td>Comptes → État du serveur</td><td>Carte <strong>Examens en cours</strong> : rouge = des élèves composent (liste des examens, bouton + pour voir les copies non remises, <span class="btn green">Remettre pour l'élève</span>), vert = aucune activité, mise à jour possible. Serveurs courriel (principal et secours Office 365) avec <span class="btn">Tester</span>.</td></tr>
+  <tr><td>Tableau de bord</td><td>Case <strong>Tous les examens de l'école</strong> : voir et supprimer les examens des autres enseignants (nom du propriétaire affiché). Lien <strong>Présences</strong> : mêmes rapports que le secrétariat.</td></tr>
+  <tr><td>Comptes</td><td>Rôles Enseignant·e, Administrateur·trice, <strong>Secrétariat</strong>. <span class="btn red">Supprimer</span> un compte : si la personne possède encore des examens, l'application propose de vous les transférer (avec toutes leurs copies) avant la suppression.</td></tr>
+</table>
+
+<h2 class="pb">16. Questions fréquentes et dépannage</h2>
 <dl class="faq">
   <dt>Un élève dit que son code ne fonctionne pas.</dt>
   <dd>Vérifiez que l'examen est <strong>Ouvert</strong> (pas Brouillon ni Fermé) et, s'il est lié à une classe, que le nom et le matricule correspondent exactement à la liste.</dd>
@@ -294,10 +330,16 @@
   <dd>Appuyez sur <span class="key">Ctrl+Alt+Maj+U</span> et entrez le code de sortie d'urgence défini à l'étape 3 de l'examen. L'utilisation est consignée dans l'historique.</dd>
   <dt>Je ne reçois pas la sonnerie des demandes d'aide.</dt>
   <dd>Le navigateur ne joue un son qu'après une interaction sur la page : cliquez une fois n'importe où dans la page Suivi après l'avoir ouverte. Vérifiez aussi le volume et, dans votre profil, le bouton <span class="btn">Écouter</span>.</dd>
+  <dt>Lexibar s'ouvre mais ne lit pas et ne propose pas de mots.</dt>
+  <dd>Le poste doit avoir l'application Windows <strong>1.3.16 ou plus récente</strong> (version affichée en bas à droite de l'écran). Demandez la mise à jour au service informatique.</dd>
+  <dt>Le correcteur ne souligne rien.</dt>
+  <dd>Vérifiez que « Correcteur orthographique et grammatical » est coché dans l'étape 3 de l'examen. S'il l'est, le service du serveur n'est peut-être pas démarré : prévenez l'administrateur.</dd>
+  <dt>Un élève est parti sans remettre sa copie.</dt>
+  <dd>Ouvrez sa copie dans le Suivi → <span class="btn green">Remettre pour l'élève</span>. Ses dernières réponses enregistrées sont conservées.</dd>
   <dt>Combien d'élèves en même temps ?</dt>
   <dd>Le serveur de l'école est dimensionné pour plusieurs centaines d'élèves simultanés. Pour un examen de niveau regroupant plusieurs groupes, prévenez tout de même l'administrateur à l'avance.</dd>
 </dl>
-<p class="small" style="margin-top:28px">MonExamEnLigne — Collège Champagneur. Ce guide décrit la version de novembre 2026 (application Windows 1.2.9 et suivantes, mise à jour automatiquement). Pour toute question technique, contactez le service informatique du Collège.</p>
+<p class="small" style="margin-top:28px">MonExamEnLigne — Collège Champagneur. Ce guide décrit la version de décembre 2026 (application Windows 1.3.16 et suivantes ; les versions sont déployées par le service informatique). Pour toute question technique, contactez le service informatique du Collège.</p>
 
 </body>
 </html>
