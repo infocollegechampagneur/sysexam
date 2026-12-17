@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Database, HardDrive, Globe, Archive, Mail, Server, CheckCircle2, XCircle, AlertTriangle, Radio } from "lucide-react";
+import { RefreshCw, Database, HardDrive, Globe, Archive, Mail, Server, CheckCircle2, XCircle, AlertTriangle, Radio, Plus, Minus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api, formatErr } from "@/lib/api";
@@ -35,7 +35,7 @@ const LiveExamsCard = ({ a }) => {
       </div>
       {busy && (
         <ul className="mt-3 grid gap-1 text-sm text-rose-900 sm:grid-cols-2" data-testid="health-live-list">
-          {a.exams.map((e) => <li key={e.id} className="rounded-md bg-white/70 px-3 py-1.5"><strong>{e.students}</strong> élève(s) · {e.title} <span className="text-rose-700">({e.teacher} · code {e.code})</span></li>)}
+          {a.exams.map((e) => <LiveExamRow key={e.id} e={e} />)}
         </ul>
       )}
       {!busy && a.in_progress_total > 0 && <p className="mt-2 text-xs text-emerald-800">{a.in_progress_total} copie(s) encore « en cours » mais sans activité récente (élèves déconnectés) : elles reprendront sans perte après une mise à jour.</p>}
@@ -90,5 +90,33 @@ export const ServerHealthPanel = () => {
         </Card>
       </div>
     </div>
+  );
+};
+
+const LiveExamRow = ({ e }) => {
+  const [open, setOpen] = useState(false);
+  const fmt = (iso) => iso ? new Date(iso).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" }) : "—";
+  return (
+    <li className="rounded-md bg-white/70 px-3 py-1.5" data-testid={`live-exam-${e.code}`}>
+      <div className="flex items-start gap-2">
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={open ? "Masquer les élèves" : "Voir les élèves qui n'ont pas remis"} data-testid={`live-exam-toggle-${e.code}`}
+          className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border border-rose-300 bg-white text-rose-800 transition-colors hover:bg-rose-100">
+          {open ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+        </button>
+        <span><strong>{e.students}</strong> élève(s) · {e.title} <span className="text-rose-700">({e.teacher} · code {e.code})</span>{e.pending_total > 0 && <span className="ml-1 text-xs text-rose-700">· {e.pending_total} non remise(s)</span>}</span>
+      </div>
+      {open && (
+        <ul className="mt-2 space-y-0.5 border-t border-rose-100 pt-2 text-xs" data-testid={`live-exam-pending-${e.code}`}>
+          {(e.pending || []).map((p, i) => (
+            <li key={i} className="flex items-center gap-2" data-testid={`live-pending-${e.code}-${i}`}>
+              <span className={`h-2 w-2 shrink-0 rounded-full ${p.active ? "bg-emerald-500" : "bg-slate-300"}`} />
+              <span className="font-medium text-slate-900">{p.name}</span>{p.number && <span className="text-slate-500">#{p.number}</span>}
+              <span className="text-slate-500">{p.status === "locked" ? "bloquée" : p.active ? "en train de composer" : "inactif"} · vu {fmt(p.last_seen)}</span>
+            </li>
+          ))}
+          {!(e.pending || []).length && <li className="text-slate-500">Toutes les copies sont remises.</li>}
+        </ul>
+      )}
+    </li>
   );
 };
