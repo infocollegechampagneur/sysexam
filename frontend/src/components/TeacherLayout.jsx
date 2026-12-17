@@ -68,6 +68,7 @@ export const TeacherLayout = ({ children }) => {
             {user?.role === "admin" && <NavLink to="/enseignant/comptes" className={({ isActive }) => `text-sm font-medium ${isActive ? "text-blue-900" : "text-slate-500 hover:text-slate-900"}`} data-testid="nav-users-link">Comptes</NavLink>}
             <NavLink to="/enseignant/mot-de-passe" className={({ isActive }) => `mr-2 text-sm font-medium ${isActive ? "text-blue-900" : "text-slate-500 hover:text-slate-900"}`} title="Changer mon mot de passe" data-testid="nav-password-link"><KeyRound className="h-4 w-4" /></NavLink>
             <a href="/guide-enseignant.pdf" target="_blank" rel="noreferrer" className="hidden items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-blue-900 sm:flex" title="Guide de l'enseignant (PDF)" data-testid="teacher-guide-link"><BookOpen className="h-4 w-4" />Guide</a>
+            <a href="/fiche-eleve.pdf" target="_blank" rel="noreferrer" className="hidden rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-blue-900 lg:flex" title="Fiche élève à projeter avant l'examen (PDF, 1 page)" data-testid="student-sheet-link">Fiche élève</a>
             <HelpBell />
             <ProfileButton />
             <span className="hidden text-sm text-slate-500 lg:inline" data-testid="nav-user-email">{user?.email}</span>

@@ -91,6 +91,7 @@ export default function Secretariat() {
           <Link to="/secretariat"><Brand compact /></Link>
           <div className="flex items-center gap-3 text-sm text-slate-600">
             {user?.role === "admin" && <Link to="/enseignant" className="flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-900" data-testid="secretariat-back-admin"><LayoutDashboard className="h-4 w-4" />Mes examens</Link>}
+            <a href="/fiche-secretariat.pdf" target="_blank" rel="noreferrer" className="text-sm text-slate-500 hover:text-blue-900" title="Fiche d'aide (PDF, 1 page)" data-testid="secretariat-guide-link">Fiche d'aide</a>
             <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-800">{user?.role === "admin" ? "Administration · Présences" : "Secrétariat"}</span>
             <span className="hidden sm:inline" data-testid="secretariat-user">{user?.name}</span>
             <Button variant="ghost" size="sm" onClick={logout} data-testid="secretariat-logout"><LogOut className="mr-1 h-4 w-4" />Quitter</Button>
