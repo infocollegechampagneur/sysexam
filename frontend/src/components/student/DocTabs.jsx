@@ -8,7 +8,7 @@ import { InkLayer, PenTools, PEN_COLORS } from "@/components/student/InkLayer";
 const ExtraDoc = ({ doc, fetchExtra, height, selectable, editable, work, onWork, readAloud, editorProps, readOnly }) => {
   const fetchBlob = useCallback(() => fetchExtra(doc.id), [fetchExtra, doc.id]);
   if (editable && doc.kind === "pdf") {
-    return <PdfAnnotator fetchBlob={fetchBlob} annotations={work?.annotations || []} onChange={(a) => onWork?.(doc.id, { annotations: a })} readAloud={readAloud} readOnly={readOnly} />;
+    return <PdfAnnotator fetchBlob={fetchBlob} annotations={work?.annotations || []} onChange={(a) => onWork?.(doc.id, { annotations: a })} readAloud={readAloud} readOnly={readOnly} antidote={editorProps?.antidote} />;
   }
   if (editable && doc.kind === "docx") {
     if (readOnly) return <InkedHtml html={work?.html || doc.html || "<em>(vide)</em>"} strokes={work?.strokes} testId={`extra-doc-html-${doc.id}`} />;

@@ -13,6 +13,7 @@ import StudentExam from "@/pages/StudentExam";
 import Classes from "@/pages/Classes";
 import Users from "@/pages/Users";
 import ChangePassword from "@/pages/ChangePassword";
+import Secretariat from "@/pages/Secretariat";
 import { ServerWarmup } from "@/components/ServerWarmup";
 
 function App() {
@@ -32,6 +33,7 @@ function App() {
             <Route path="/enseignant/examens/:id/apercu" element={<ProtectedRoute><ExamPreview /></ProtectedRoute>} />
             <Route path="/enseignant/classes" element={<ProtectedRoute><Classes /></ProtectedRoute>} />
             <Route path="/enseignant/comptes" element={<ProtectedRoute><Users /></ProtectedRoute>} />
+            <Route path="/secretariat" element={<ProtectedRoute><Secretariat /></ProtectedRoute>} />
             <Route path="/enseignant/mot-de-passe" element={<ProtectedRoute><ChangePassword /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Save, Loader2, ListChecks, PenLine, FileText, Check, HandHelping, Users, MessageSquare, Send, Eye } from "lucide-react";
+import { ArrowLeft, Save, Loader2, ListChecks, PenLine, FileText, Check, HandHelping, Users, MessageSquare, Send, Eye, ClipboardList } from "lucide-react";
 import { RecipientsPicker } from "@/components/RecipientsPicker";
 import { ExamGroupToggle } from "@/components/ExamGroupToggle";
 import { TeamsHelpSteps, ExamRelayField } from "@/components/TeamsLinkField";
@@ -23,7 +23,7 @@ import { EXAM_TYPES, STATUS_LABELS } from "@/lib/tools";
 
 const ICONS = { form: ListChecks, redaction: PenLine, document: FileText };
 const EMPTY = {
-  title: "", subject: "", instructions: "", exam_type: "form", duration_minutes: 0, questions: [], writing_prompt: "", status: "draft", class_id: null, doc_answer_mode: "separate", help_recipients: [], teams_webhook: "", relay_email: "", managers: [], group_exam: false, windows: [],
+  title: "", subject: "", instructions: "", exam_type: "form", duration_minutes: 0, questions: [], writing_prompt: "", status: "draft", class_id: null, doc_answer_mode: "separate", help_recipients: [], teams_webhook: "", relay_email: "", managers: [], group_exam: false, windows: [], attendance_roster: [],
   settings: { allowed_tools: ["antidote", "wordq", "lexibar"], max_violations: 3, lock_on_max: true, require_fullscreen: true, block_clipboard: true, browser_spellcheck: false,     partial_credit: false, shuffle_options: false, help_button: true, clipboard_internal: true },
 };
 const FIELDS = Object.keys(EMPTY);
@@ -148,6 +148,13 @@ export default function ExamBuilder() {
               <ExamGroupToggle value={!!form.group_exam} onChange={(v) => set("group_exam", v)} />
             </div>
             <div className="md:col-span-2"><WindowsEditor value={form.windows || []} onChange={(v) => set("windows", v)} /></div>
+            <div className="md:col-span-2" data-testid="attendance-roster-section">
+              <Label className="flex items-center gap-1.5"><ClipboardList className="h-4 w-4 text-blue-900" />Liste des élèves (présences)</Label>
+              <p className="mb-1.5 mt-1 text-xs text-slate-500">Un nom par ligne. Dans le suivi, onglet « Présences », vous cocherez Présent / Absent pour la date de la plage horaire et la période (AM 9 h–midi, PM 13 h–16 h) ; le secrétariat voit ces rapports. Vide : la liste de la classe associée est utilisée.</p>
+              <Textarea rows={5} value={(form.attendance_roster || []).join("\n")} onChange={(e) => set("attendance_roster", e.target.value.split("\n"))} onBlur={() => set("attendance_roster", (form.attendance_roster || []).map((n) => n.trim()).filter(Boolean))}
+                placeholder={"Tremblay, Léa\nGagnon, Noah\n…"} className="mt-1 font-mono text-sm" data-testid="attendance-roster-input" />
+              <p className="mt-1 text-xs text-slate-500">{(form.attendance_roster || []).filter((n) => n.trim()).length} élève(s)</p>
+            </div>
             <div className="md:col-span-2" data-testid="help-recipients-section">
               <Label className="flex items-center gap-1.5"><HandHelping className="h-4 w-4 text-amber-600" />Collègues avertis quand un élève demande de l'aide</Label>
               <p className="mb-2 mt-1 text-xs text-slate-500">Vous recevez toujours les demandes « J'ai besoin d'aide ». Cochez les collègues (surveillants, techniciens) qui doivent aussi les recevoir — dans l'application et dans Teams s'ils l'ont configuré.</p>

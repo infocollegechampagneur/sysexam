@@ -196,6 +196,7 @@ class ExamIn(BaseModel):
             raise ValueError("Le lien Teams doit commencer par https://")
         return v or None
     windows: List[Dict[str, str]] = []
+    attendance_roster: List[str] = []
 
 
 class RosterStudent(BaseModel):
@@ -265,6 +266,8 @@ async def current_teacher(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Utilisateur introuvable")
     if user.get("active") is False:
         raise HTTPException(status_code=403, detail="Ce compte a été désactivé")
+    if user.get("role") == "secretary" and not (request.url.path.startswith("/api/secretariat") or request.url.path.startswith("/api/auth/")):
+        raise HTTPException(status_code=403, detail="Compte Secrétariat : accès limité aux rapports de présence")
     user["teams_configured"] = bool(user.pop("teams_webhook", None))
     user["teams_email"] = user.get("teams_email") or ""
     user["notify_email"] = bool(user.get("notify_email"))
@@ -314,6 +317,116 @@ async def own_exam(exam_id: str, user: dict) -> dict:
 
 
 LOCAL_TZ = ZoneInfo(os.environ.get("APP_TIMEZONE", "America/Toronto"))
+
+
+async def current_secretary(user: dict = Depends(current_teacher)) -> dict:
+    if user.get("role") not in ("secretary", "admin"):
+        raise HTTPException(status_code=403, detail="Réservé au secrétariat")
+    return user
+
+
+PERIODS = {"AM": "9 h à midi", "PM": "13 h à 16 h"}
+
+
+def exam_dates(exam: dict) -> List[str]:
+    out = []
+    for w in exam.get("windows") or []:
+        try:
+            d = datetime.fromisoformat(str(w.get("start", "")).replace("Z", "+00:00")).astimezone(LOCAL_TZ).date().isoformat()
+        except ValueError:
+            continue
+        if d not in out:
+            out.append(d)
+    return sorted(out)
+
+
+def period_of(iso: str) -> str:
+    try:
+        h = datetime.fromisoformat(str(iso).replace("Z", "+00:00")).astimezone(LOCAL_TZ).hour
+    except ValueError:
+        return "AM"
+    return "PM" if h >= 12 else "AM"
+
+
+def norm_name(n: str) -> str:
+    return " ".join(unicodedata.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower().split())
+
+
+async def roster_of(exam: dict) -> List[str]:
+    names = [n.strip() for n in (exam.get("attendance_roster") or []) if n and n.strip()]
+    if not names and exam.get("class_id"):
+        cls = await db.classes.find_one({"id": exam["class_id"]}, {"_id": 0, "students": 1}) or {}
+        names = [st.get("name", "").strip() for st in cls.get("students") or [] if st.get("name")]
+    seen, out = set(), []
+    for n in names:
+        if norm_name(n) not in seen:
+            seen.add(norm_name(n)); out.append(n)
+    return out
+
+
+class AttendanceIn(BaseModel):
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    period: str = Field(pattern=r"^(AM|PM)$")
+    marks: Dict[str, Optional[str]] = {}
+
+
+@api.get("/exams/{exam_id}/attendance")
+async def get_attendance(exam_id: str, date: Optional[str] = None, period: Optional[str] = None, user: dict = Depends(current_teacher)):
+    exam = await own_exam(exam_id, user)
+    dates = exam_dates(exam)
+    date = date or (dates[0] if dates else datetime.now(LOCAL_TZ).date().isoformat())
+    if period not in PERIODS:
+        starts = [w.get("start", "") for w in exam.get("windows") or [] if datetime.fromisoformat(str(w.get("start", "")).replace("Z", "+00:00")).astimezone(LOCAL_TZ).date().isoformat() == date] if dates else []
+        period = period_of(starts[0]) if starts else "AM"
+    roster = await roster_of(exam)
+    marks = {r["name"]: r["status"] async for r in db.attendance.find({"exam_id": exam_id, "date": date, "period": period}, {"_id": 0})}
+    seen = set()
+    async for sess in db.sessions.find({"exam_id": exam_id}, {"_id": 0, "student_name": 1, "started_at": 1}):
+        st = str(sess.get("started_at") or "")
+        try:
+            local = datetime.fromisoformat(st.replace("Z", "+00:00")).astimezone(LOCAL_TZ)
+        except ValueError:
+            continue
+        if local.date().isoformat() == date and ("PM" if local.hour >= 12 else "AM") == period:
+            seen.add(norm_name(sess.get("student_name", "")))
+    rows = [{"name": n, "status": marks.get(n), "connected": norm_name(n) in seen} for n in roster]
+    return {"date": date, "period": period, "dates": dates, "periods": PERIODS, "rows": rows, "roster_size": len(roster), "from_class": not exam.get("attendance_roster") and bool(exam.get("class_id"))}
+
+
+@api.put("/exams/{exam_id}/attendance")
+async def put_attendance(exam_id: str, body: AttendanceIn, user: dict = Depends(current_teacher)):
+    exam = await own_exam(exam_id, user)
+    now = now_iso()
+    n_set = 0
+    for name, status in body.marks.items():
+        name = name.strip()
+        if not name:
+            continue
+        if status in ("present", "absent"):
+            await db.attendance.update_one({"exam_id": exam_id, "date": body.date, "period": body.period, "name": name},
+                                           {"$set": {"status": status, "marked_by": user["id"], "marked_by_name": user.get("name", ""), "marked_at": now, "exam_title": exam.get("title", ""), "teacher_id": exam.get("teacher_id")},
+                                            "$setOnInsert": {"id": str(uuid.uuid4())}}, upsert=True)
+            n_set += 1
+        else:
+            await db.attendance.delete_one({"exam_id": exam_id, "date": body.date, "period": body.period, "name": name})
+    return {"ok": True, "saved": n_set}
+
+
+@api.get("/secretariat/attendance")
+async def secretariat_attendance(date: Optional[str] = None, period: str = "all", status: str = "all", _: dict = Depends(current_secretary)):
+    q: Dict[str, Any] = {}
+    if date:
+        q["date"] = date
+    if period in PERIODS:
+        q["period"] = period
+    if status in ("present", "absent"):
+        q["status"] = status
+    rows = await db.attendance.find(q, {"_id": 0}).sort([("date", -1), ("period", 1), ("exam_title", 1), ("name", 1)]).to_list(5000)
+    teachers = {u["id"]: u.get("name", "") for u in await db.users.find({}, {"_id": 0, "id": 1, "name": 1}).to_list(1000)}
+    for r in rows:
+        r["teacher_name"] = teachers.get(r.get("teacher_id"), "")
+    dates = sorted({r["date"] async for r in db.attendance.aggregate([{"$group": {"_id": "$date"}}, {"$project": {"date": "$_id", "_id": 0}}])}, reverse=True)
+    return {"rows": rows, "dates": dates, "periods": PERIODS, "count": len(rows), "present": sum(1 for r in rows if r["status"] == "present"), "absent": sum(1 for r in rows if r["status"] == "absent")}
 
 
 def parse_iso(s: str) -> Optional[datetime]:
@@ -627,7 +740,7 @@ async def admin_create_user(body: UserCreateIn, _: dict = Depends(current_admin)
     email = body.email.strip().lower()
     if "@" not in email:
         raise HTTPException(status_code=400, detail="Courriel invalide")
-    if body.role not in ("teacher", "admin"):
+    if body.role not in ("teacher", "admin", "secretary"):
         raise HTTPException(status_code=400, detail="Rôle invalide")
     if await db.users.find_one({"email": email}):
         raise HTTPException(status_code=400, detail="Ce courriel est déjà utilisé")
@@ -640,7 +753,7 @@ async def admin_create_user(body: UserCreateIn, _: dict = Depends(current_admin)
 
 @api.post("/admin/users/import")
 async def admin_import_users(body: ImportUsersIn, _: dict = Depends(current_admin)):
-    if body.role not in ("teacher", "admin"):
+    if body.role not in ("teacher", "admin", "secretary"):
         raise HTTPException(status_code=400, detail="Rôle invalide")
     created, errors = [], []
     for raw in body.text.splitlines():
@@ -797,7 +910,7 @@ async def admin_update_user(user_id: str, body: UserUpdateIn, admin: dict = Depe
     if body.name is not None:
         upd["name"] = body.name.strip()
     if body.role is not None:
-        if body.role not in ("teacher", "admin"):
+        if body.role not in ("teacher", "admin", "secretary"):
             raise HTTPException(status_code=400, detail="Rôle invalide")
         if user_id == admin["id"] and body.role != "admin":
             raise HTTPException(status_code=400, detail="Vous ne pouvez pas retirer votre propre rôle d'administrateur")

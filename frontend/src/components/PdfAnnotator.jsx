@@ -5,7 +5,7 @@ import { renderPdfPages, mountTextLayer, itemRect } from "@/lib/pdf";
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
 
-const AnnotationBox = ({ a, pageW, readOnly, onChange, onDelete, onDragStart, idx }) => {
+const AnnotationBox = ({ a, pageW, readOnly, onChange, onDelete, onDragStart, idx, onFocusBox }) => {
   const ref = useRef(null);
   useLayoutEffect(() => {
     if (ref.current) { ref.current.style.height = "auto"; ref.current.style.height = `${ref.current.scrollHeight}px`; }
@@ -20,7 +20,7 @@ const AnnotationBox = ({ a, pageW, readOnly, onChange, onDelete, onDragStart, id
         <button type="button" onClick={onDelete} className="mt-0.5 rounded bg-rose-600 p-0.5 text-white" aria-label="Supprimer" data-testid={`annotation-delete-${idx}`}><X className="h-3 w-3" /></button>
       </div>
       <textarea ref={ref} autoFocus={!a.text} value={a.text} rows={1} onChange={(e) => onChange({ ...a, text: e.target.value })}
-        spellCheck={false} placeholder="Écrivez ici…" data-testid={`annotation-input-${idx}`}
+        spellCheck={false} placeholder="Écrivez ici…" data-testid={`annotation-input-${idx}`} onFocus={() => onFocusBox?.(a.id, ref.current)}
         className="block w-full resize-none overflow-hidden rounded-sm border border-dashed border-blue-400 bg-blue-50/40 px-[3px] py-[2px] text-blue-800 outline-none focus:border-blue-700 focus:bg-white/80"
         style={{ fontSize: "inherit", lineHeight: "inherit" }} />
       <div onPointerDown={(e) => {
@@ -39,6 +39,42 @@ const AnnotationBox = ({ a, pageW, readOnly, onChange, onDelete, onDragStart, id
 
 import { InkLayer, PenTools, PEN_COLORS } from "@/components/student/InkLayer";
 import { ZoomCtl, useStoredZoom } from "@/components/student/ZoomCtl";
+import { BookOpen, BookMarked, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { antidoteApiAvailable, launchAntidoteCorrector, launchAntidoteTool, textareaAdapter } from "@/lib/antidote";
+
+const AntidoteBar = ({ antidote, focusRef, annotations, onChange }) => {
+  if (!antidote || !antidoteApiAvailable()) return null;
+  const adapter = () => {
+    const id = focusRef.current?.id;
+    if (!id) return null;
+    return textareaAdapter(`pdf-${id}`, () => focusRef.current?.el, (v) => { const cur = annotations.find((a) => a.id === id); if (cur) onChange(annotations.map((a) => (a.id === id ? { ...a, text: v } : a))); });
+  };
+  const need = () => { const ad = adapter(); if (!ad || !ad.alive()) { toast.info("Cliquez d'abord dans une zone de texte du document."); return null; } return ad; };
+  const correct = async () => {
+    const ad = need(); if (!ad) return;
+    const text = ad.text().trim();
+    if (!text) return toast.info("Écrivez d'abord dans la zone, puis cliquez sur « Corriger avec Antidote ».");
+    antidote.onCorrect?.(text);
+    try { await launchAntidoteCorrector(ad, "Zone de texte PDF", () => toast.success("Corrections Antidote appliquées.")); toast.success("Le correcteur Antidote s'ouvre avec votre texte.", { duration: 6000 }); }
+    catch (e) { toast.error("Antidote (Connectix) n'a pas répondu sur ce poste."); }
+  };
+  const tool = async (kind) => {
+    const ad = need(); if (!ad) return;
+    const { from, to } = ad.selection(); const sel = ad.text().slice(from, to).trim();
+    antidote.onTool?.(kind, sel);
+    try { await launchAntidoteTool(ad, kind); } catch (e) { toast.error("Antidote (Connectix) n'a pas répondu sur ce poste."); }
+  };
+  const cls = "flex h-8 items-center gap-1 rounded-md border border-emerald-300 bg-white px-2 text-xs font-medium text-emerald-900 transition-colors hover:bg-emerald-50";
+  return (
+    <div className="flex items-center gap-1" data-testid="pdf-antidote-bar">
+      <span className="mx-1 h-6 w-px bg-slate-200" />
+      <button type="button" onMouseDown={(e) => { e.preventDefault(); tool("dictionnaires"); }} className={cls} title="Dictionnaires Antidote sur le mot sélectionné" data-testid="pdf-antidote-dict-btn"><BookOpen className="h-3.5 w-3.5" />Dictionnaires</button>
+      <button type="button" onMouseDown={(e) => { e.preventDefault(); tool("guides"); }} className={cls} title="Guides Antidote" data-testid="pdf-antidote-guides-btn"><BookMarked className="h-3.5 w-3.5" />Guides</button>
+      <button type="button" onMouseDown={(e) => { e.preventDefault(); correct(); }} className={`${cls} border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700`} title="Corriger la zone de texte active avec Antidote" data-testid="pdf-antidote-correct-btn"><Sparkles className="h-3.5 w-3.5" />Corriger avec Antidote</button>
+    </div>
+  );
+};
 
 export const HL_COLORS = [
   { id: "yellow", hex: "#FDE047", label: "Jaune" },
@@ -128,7 +164,8 @@ const TextLayer = ({ text, active }) => {
   return <div ref={ref} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className={`pdf-text-layer textLayer absolute inset-0 overflow-hidden ${active ? "is-active" : "pointer-events-none"}`} aria-label="Texte du document" data-testid="pdf-text-layer" />;
 };
 
-export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = false, readAloud = true }) => {
+export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = false, readAloud = true, antidote }) => {
+  const focusRef = useRef(null);
   const [pages, setPages] = useState([]);
   const [error, setError] = useState(false);
   const [mode, setMode] = useState(null);
@@ -300,6 +337,7 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
           <ModeBtn m="underline" icon={UnderlineIcon} label="Souligner" testId="annotator-underline-btn" />
           <span className="mx-1 h-6 w-px bg-slate-200" />
           <PenTools mode={mode} setMode={setMode} color={penColor} setColor={setPenColor} testId="annotator-pen" />
+          <AntidoteBar antidote={antidote} focusRef={focusRef} annotations={annotations} onChange={onChange} />
           <span className="mx-1 h-6 w-px bg-slate-200" />
           <ZoomCtl zoom={zoom} setZoom={setZoom} testId="pdf-zoom" />
           <span className="text-xs text-slate-500" data-testid="annotator-counts">
@@ -326,7 +364,7 @@ export const PdfAnnotator = ({ fetchBlob, annotations, onChange, readOnly = fals
             ))}
             {draft?.page === i && <Mark a={draft} idx="draft" readOnly passive />}
             {annotations.map((a, k) => a.page === i && (!a.kind || a.kind === "text") && (
-              <AnnotationBox key={a.id} a={a} idx={k} pageW={width - 32} readOnly={readOnly}
+              <AnnotationBox key={a.id} a={a} idx={k} pageW={width - 32} readOnly={readOnly} onFocusBox={(id, el) => { focusRef.current = { id, el }; }}
                 onChange={(na) => onChange(annotations.map((o) => (o.id === a.id ? na : o)))}
                 onDelete={() => onChange(annotations.filter((o) => o.id !== a.id))}
                 onDragStart={(e) => drag(e, a)} />

@@ -19,10 +19,11 @@ const offsetToPos = (doc, offset) => {
   return doc.content.size - 1;
 };
 
-class AgentTexteurTipTap extends AgentTexteur {
-  constructor(editor, title) {
+// Adaptateur générique : { key, alive(), text(), selection() -> {from,to} (offsets), replace(from,to,str), select(from,to), focus() }
+class AgentTexteurGeneric extends AgentTexteur {
+  constructor(adapter, title) {
     super();
-    this.editor = editor;
+    this.ad = adapter;
     this.title = title;
     this.onDone = null;
     this.onSession = null;
@@ -30,43 +31,58 @@ class AgentTexteurTipTap extends AgentTexteur {
   async configuration() {
     return { titreDocument: this.title, retourCharriot: "\n", permetRetourCharriot: false, permetEspaceInsecable: true, permetEspaceFine: false, remplaceSansSelection: true, filtreActif: "texte" };
   }
-  async zonesDeTexteDisponibles() { return !this.editor.isDestroyed; }
+  async zonesDeTexteDisponibles() { return this.ad.alive(); }
   async zonesACorriger({ pourSelectionActive } = {}) {
-    const { from, to } = this.editor.state.selection;
-    const doc = this.editor.state.doc;
-    const text = plainText(doc);
-    const posToOffset = (p) => { let off = 0; for (const b of blocksOf(doc)) { if (p <= b.pos + 1 + b.text.length) return off + Math.max(0, p - (b.pos + 1)); off += b.text.length + 1; } return text.length; };
+    const text = this.ad.text();
+    const { from, to } = this.ad.selection();
     const zone = { texte: text, idZone: "0", zoneEstEnFocus: true };
     if (from !== to) {
-      zone.positionSelectionDebut = posToOffset(from);
-      zone.positionSelectionFin = posToOffset(to);
+      zone.positionSelectionDebut = from;
+      zone.positionSelectionFin = to;
     } else if (pourSelectionActive) {
-      const off = posToOffset(from);
-      const left = text.slice(0, off).search(/[\p{L}\p{N}'’-]+$/u);
-      const right = text.slice(off).match(/^[\p{L}\p{N}'’-]*/u)[0].length;
-      zone.positionSelectionDebut = left === -1 ? off : left;
-      zone.positionSelectionFin = off + right;
+      const left = text.slice(0, from).search(/[\p{L}\p{N}'’-]+$/u);
+      const right = text.slice(from).match(/^[\p{L}\p{N}'’-]*/u)[0].length;
+      zone.positionSelectionDebut = left === -1 ? from : left;
+      zone.positionSelectionFin = from + right;
     }
     return [zone];
   }
   async peutCorriger({ contexte, positionDebut, positionFin }) {
-    return plainText(this.editor.state.doc).substring(positionDebut, positionFin) === contexte;
+    return this.ad.text().substring(positionDebut, positionFin) === contexte;
   }
   async corrigeDansTexteur({ nouvelleChaine, positionRemplacementDebut, positionRemplacementFin }) {
-    const doc = this.editor.state.doc;
-    const from = offsetToPos(doc, positionRemplacementDebut);
-    const to = offsetToPos(doc, positionRemplacementFin);
-    this.editor.view.dispatch(this.editor.state.tr.insertText(nouvelleChaine.replace(/\r?\n/g, " "), from, to));
+    this.ad.replace(positionRemplacementDebut, positionRemplacementFin, nouvelleChaine.replace(/\r?\n/g, " "));
     return true;
   }
-  selectionneIntervalle({ positionDebut, positionFin }) {
-    const doc = this.editor.state.doc;
-    this.editor.chain().setTextSelection({ from: offsetToPos(doc, positionDebut), to: offsetToPos(doc, positionFin) }).scrollIntoView().run();
-  }
-  retourneAuTexteur() { this.editor.commands.focus(); this.onDone?.(); }
-  metsFocusSurLeDocument() { this.editor.commands.focus(); }
+  selectionneIntervalle({ positionDebut, positionFin }) { this.ad.select(positionDebut, positionFin); }
+  retourneAuTexteur() { this.ad.focus(); this.onDone?.(); }
+  metsFocusSurLeDocument() { this.ad.focus(); }
   sessionTerminee() { this.onDone?.(); this.onDone = null; this.onSession?.(); }
 }
+
+const tiptapAdapter = (editor) => {
+  const posToOffset = (p) => { const doc = editor.state.doc; let off = 0; for (const b of blocksOf(doc)) { if (p <= b.pos + 1 + b.text.length) return off + Math.max(0, p - (b.pos + 1)); off += b.text.length + 1; } return plainText(doc).length; };
+  return {
+    key: editor,
+    alive: () => !editor.isDestroyed,
+    text: () => plainText(editor.state.doc),
+    selection: () => { const { from, to } = editor.state.selection; return { from: posToOffset(from), to: posToOffset(to) }; },
+    replace: (from, to, str) => { const doc = editor.state.doc; editor.view.dispatch(editor.state.tr.insertText(str, offsetToPos(doc, from), offsetToPos(doc, to))); },
+    select: (from, to) => { const doc = editor.state.doc; editor.chain().setTextSelection({ from: offsetToPos(doc, from), to: offsetToPos(doc, to) }).scrollIntoView().run(); },
+    focus: () => editor.commands.focus(),
+  };
+};
+
+// Adaptateur pour un <textarea> (zones de texte PDF). getEl() renvoie l'élément courant ; onText(value) propage la valeur à l'état React.
+export const textareaAdapter = (key, getEl, onText) => ({
+  key,
+  alive: () => !!getEl()?.isConnected,
+  text: () => getEl()?.value ?? "",
+  selection: () => { const el = getEl(); return el ? { from: el.selectionStart, to: el.selectionEnd } : { from: 0, to: 0 }; },
+  replace: (from, to, str) => { const el = getEl(); if (!el) return; const v = el.value; onText(v.slice(0, from) + str + v.slice(to)); },
+  select: (from, to) => { const el = getEl(); if (el) { el.focus(); el.setSelectionRange(from, to); } },
+  focus: () => getEl()?.focus(),
+});
 
 let current = null;
 
@@ -74,15 +90,16 @@ export const antidoteApiAvailable = () => !!window.monExam?.antidotePort;
 
 const isReady = (agent) => !!(agent.impl ? agent.impl.estInitialise : agent.estInitialise);
 
-async function agentFor(editor, title, onDone) {
+async function agentFor(target, title, onDone) {
   const port = await window.monExam.antidotePort();
   if (!port) throw new Error("Connectix introuvable");
-  if (current && (current.editor !== editor || current.editor.isDestroyed)) { try { current.agent.ferme(); } catch (e) { /* ignore */ } current = null; }
+  const adapter = target?.key ? target : tiptapAdapter(target);
+  if (current && (current.key !== adapter.key || !current.texteur.ad.alive())) { try { current.agent.ferme(); } catch (e) { /* ignore */ } current = null; }
   if (!current) {
-    const texteur = new AgentTexteurTipTap(editor, title);
+    const texteur = new AgentTexteurGeneric(adapter, title);
     const agent = new AgentConnectix(texteur, async () => port);
     texteur.onSession = () => { if (current?.agent === agent) current = null; };
-    current = { agent, editor, texteur };
+    current = { agent, key: adapter.key, texteur };
   }
   current.texteur.onDone = onDone;
   if (!isReady(current.agent)) await current.agent.connecteAvecAntidote();

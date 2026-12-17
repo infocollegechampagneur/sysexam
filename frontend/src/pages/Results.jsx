@@ -5,6 +5,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useHelpRequests, HelpRequestRow } from "@/components/HelpBell";
 import { SurveillanceReport } from "@/components/SurveillanceReport";
 import { ClassControls } from "@/components/TeacherControls";
+import { AttendancePanel } from "@/components/AttendancePanel";
 import { ClearSessionsButton } from "@/components/DeleteSessions";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -171,12 +172,13 @@ export default function Results() {
         </div>
       )}
       <div className="mt-6 flex gap-1 rounded-lg bg-slate-100 p-1 w-fit" data-testid="results-view-tabs">
-        {[["copies", "Copies et surveillance"], ["stats", "Statistiques par question"]].map(([k, l]) => (
+        {[["copies", "Copies et surveillance"], ["stats", "Statistiques par question"], ["attendance", "Présences"]].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setView(k)} data-testid={`results-tab-${k}`}
             className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${view === k ? "bg-white text-blue-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>{l}</button>
         ))}
       </div>
       {view === "stats" && exam && <div className="mt-4"><StatsPanel examId={id} /></div>}
+      {view === "attendance" && exam && <AttendancePanel examId={id} />}
       {view === "copies" && <div className="mt-4 grid gap-6 lg:grid-cols-12">
         <aside className="space-y-2 lg:col-span-4" data-testid="sessions-list">
           {sessions.length > 0 && (

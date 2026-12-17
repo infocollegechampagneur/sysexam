@@ -92,7 +92,7 @@ export const ExamBody = ({ exam, answers, setAnswer, essay, setEssay, fetchBlob,
   return (
     <div className={`mx-auto px-4 py-8 ${split || inlinePdf || wide ? "max-w-[1600px]" : "max-w-4xl"}`}>
       {inlinePdf && exam.writing_prompt && <p className="mx-auto mb-4 max-w-4xl whitespace-pre-wrap rounded-xl border border-blue-200 bg-blue-50 p-4 font-medium text-slate-900" data-testid="exam-writing-prompt">{exam.writing_prompt}</p>}
-      {inlinePdf && <div className="mb-6">{tabs(<PdfAnnotator fetchBlob={fetchBlob} annotations={annotations} onChange={setAnnotations} readAloud={exam.settings.pdf_read_aloud !== false} />, "75vh")}</div>}
+      {inlinePdf && <div className="mb-6">{tabs(<PdfAnnotator fetchBlob={fetchBlob} annotations={annotations} onChange={setAnnotations} readAloud={exam.settings.pdf_read_aloud !== false} antidote={antidote} />, "75vh")}</div>}
       <div className={split ? "grid gap-6 lg:grid-cols-2" : `mx-auto space-y-6 ${wide ? "max-w-[1500px]" : "max-w-4xl"}`}>
         {hasDoc && <div className={split ? "lg:sticky lg:top-24 lg:self-start" : ""}>{tabs(exam.file ? <DocumentViewer file={exam.file} fetchBlob={fetchBlob} height={docHeight} selectable={allowPaste} /> : null, docHeight)}</div>}
         <div className="space-y-6">

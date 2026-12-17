@@ -56,7 +56,7 @@ const CreateDialog = ({ open, onOpenChange, onDone }) => {
             <div>
               <Label>Rôle</Label>
               <div className="mt-1 grid grid-cols-2 gap-2">
-                {[["teacher", "Enseignant·e"], ["admin", "Administrateur·trice"]].map(([v, l]) => (
+                {[["teacher", "Enseignant·e"], ["admin", "Administrateur·trice"], ["secretary", "Secrétariat (rapports de présences seulement)"]].map(([v, l]) => (
                   <button type="button" key={v} onClick={() => setF({ ...f, role: v })} className={`rounded-md border px-3 py-2 text-sm ${f.role === v ? "border-blue-900 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-600"}`} data-testid={`create-user-role-${v}`}>{l}</button>
                 ))}
               </div>

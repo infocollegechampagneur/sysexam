@@ -34,5 +34,6 @@ export const ProtectedRoute = ({ children }) => {
     );
   if (!user) return <Navigate to="/connexion" replace />;
   if (user.must_change_password && loc.pathname !== "/enseignant/mot-de-passe") return <Navigate to="/enseignant/mot-de-passe" replace />;
+  if (user.role === "secretary" && !loc.pathname.startsWith("/secretariat") && loc.pathname !== "/enseignant/mot-de-passe") return <Navigate to="/secretariat" replace />;
   return children;
 };

@@ -15,7 +15,7 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  if (user) return <Navigate to={user.must_change_password ? "/enseignant/mot-de-passe" : "/enseignant"} replace />;
+  if (user) return <Navigate to={user.must_change_password ? "/enseignant/mot-de-passe" : user.role === "secretary" ? "/secretariat" : "/enseignant"} replace />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -25,7 +25,7 @@ export default function Login() {
       const { data } = await api.post("/auth/login", f);
       rememberToken(data.access_token);
       setUser(data);
-      nav(data.must_change_password ? "/enseignant/mot-de-passe" : "/enseignant");
+      nav(data.must_change_password ? "/enseignant/mot-de-passe" : data.role === "secretary" ? "/secretariat" : "/enseignant");
     } catch (err) {
       setError(formatErr(err));
     } finally {
