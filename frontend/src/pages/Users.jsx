@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { UserPlus, ShieldCheck, KeyRound, Ban, CheckCircle2, Users as UsersIcon, Mail, MailX, History, HandHelping, Monitor, Activity } from "lucide-react";
+import { UserPlus, ShieldCheck, KeyRound, Ban, CheckCircle2, Trash2, Users as UsersIcon, Mail, MailX, History, HandHelping, Monitor, Activity } from "lucide-react";
 import { HelpSettings } from "@/components/HelpSettings";
 import { DevicesPanel } from "@/components/DevicesPanel";
 import { ServerHealthPanel } from "@/components/ServerHealthPanel";
 import { toast } from "sonner";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -107,9 +108,51 @@ const UserRow = ({ u, me, onChanged, i }) => {
             className={u.active === false ? "text-emerald-700" : "text-rose-700"} data-testid={`user-toggle-active-${i}`}>
             {u.active === false ? <><CheckCircle2 className="mr-1 h-3.5 w-3.5" />Réactiver</> : <><Ban className="mr-1 h-3.5 w-3.5" />Désactiver</>}
           </Button>
+          <DeleteUserButton u={u} i={i} disabled={self} onChanged={onChanged} />
         </div>
       </td>
     </tr>
+  );
+};
+
+const DeleteUserButton = ({ u, i, disabled, onChanged }) => {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [owned, setOwned] = useState(null);
+  const run = async (transfer) => {
+    setBusy(true);
+    try {
+      const { data } = await api.delete(`/admin/users/${u.id}`, { params: transfer ? { transfer: true } : {} });
+      toast.success(data.transferred ? `Compte supprimé · ${data.transferred} examen(s) transféré(s) dans vos examens` : "Compte supprimé");
+      setOpen(false); onChanged();
+    } catch (e) {
+      if (e?.response?.status === 409) setOwned(e.response.data?.detail || "Ce compte possède des examens.");
+      else toast.error(formatErr(e));
+    } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <Button size="sm" variant="outline" onClick={() => { setOwned(null); setOpen(true); }} disabled={disabled} className="text-rose-700" data-testid={`user-delete-${i}`}><Trash2 className="mr-1 h-3.5 w-3.5" />Supprimer</Button>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent data-testid="delete-user-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer le compte de {u.name} ?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-slate-600">
+                <p>{u.email} — cette action est définitive. La personne ne pourra plus se connecter et sera retirée des gestionnaires, des surveillants et du groupe « Examen décembre / juin ».</p>
+                {owned && <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900" data-testid="delete-user-owned">{owned} Vous pouvez vous transférer ses examens (ils apparaîtront dans votre tableau de bord avec toutes les copies) puis supprimer le compte.</p>}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy} data-testid="delete-user-cancel">Annuler</AlertDialogCancel>
+            {owned
+              ? <Button onClick={() => run(true)} disabled={busy} className="bg-rose-700 hover:bg-rose-800" data-testid="delete-user-transfer-confirm">Me transférer ses examens et supprimer</Button>
+              : <Button onClick={() => run(false)} disabled={busy} className="bg-rose-700 hover:bg-rose-800" data-testid="delete-user-confirm">Supprimer définitivement</Button>}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 };
 

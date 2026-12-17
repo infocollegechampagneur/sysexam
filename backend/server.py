@@ -767,6 +767,27 @@ async def admin_activity(_: dict = Depends(current_admin)):
     return out
 
 
+@api.delete("/admin/users/{user_id}")
+async def admin_delete_user(user_id: str, transfer: bool = False, admin: dict = Depends(current_admin)):
+    target = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not target:
+        raise HTTPException(status_code=404, detail="Compte introuvable")
+    if user_id == admin["id"]:
+        raise HTTPException(status_code=400, detail="Vous ne pouvez pas supprimer votre propre compte")
+    owned = await db.exams.count_documents({"teacher_id": user_id})
+    if owned and not transfer:
+        raise HTTPException(status_code=409, detail=f"Ce compte possède encore {owned} examen(s). Transférez-les-vous ou supprimez-les d'abord.")
+    if owned:
+        await db.exams.update_many({"teacher_id": user_id}, {"$set": {"teacher_id": admin["id"]}, "$addToSet": {"managers": user_id}})
+        await db.exams.update_many({"teacher_id": admin["id"]}, {"$pull": {"managers": user_id}})
+    await db.exams.update_many({}, {"$pull": {"managers": user_id, "help_recipients": user_id}})
+    await db.app_settings.update_one({"key": "exam_group"}, {"$pull": {"members": user_id}})
+    await db.app_settings.update_one({"key": "default_help_recipients"}, {"$pull": {"value": user_id}})
+    await db.users.delete_one({"id": user_id})
+    logger.info("compte supprimé par %s : %s <%s> (%d examen(s) transféré(s))", admin.get("email"), target.get("name", ""), target.get("email", ""), owned)
+    return {"ok": True, "transferred": owned}
+
+
 @api.put("/admin/users/{user_id}")
 async def admin_update_user(user_id: str, body: UserUpdateIn, admin: dict = Depends(current_admin)):
     target = await db.users.find_one({"id": user_id})
