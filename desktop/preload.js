@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld("monExam", {
   machineInfo: () => ipcRenderer.invoke("machine-info"),
   keyboardLayouts: () => ipcRenderer.invoke("keyboard-layouts"),
   setKeyboard: (klid) => ipcRenderer.invoke("set-keyboard", klid),
+  volume: (action) => ipcRenderer.invoke("volume", action),
   checkLocalExit: (code) => ipcRenderer.invoke("check-local-exit", code),
   onEmergency: (cb) => {
     const h = () => cb();

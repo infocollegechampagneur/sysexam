@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { HelpButton } from "@/components/student/HelpButton";
 import { KeyboardPicker } from "@/components/student/KeyboardPicker";
+import { VolumeCtl } from "@/components/student/VolumeCtl";
 import { TOOLS } from "@/lib/tools";
 
 export const ExamTopBar = ({ exam, session, deadline, offsetMs, savedAt, violations, limit, desktopTools, onTool, onSubmit, submitting, onExpire, paused, unanswered = 0, essayWords = null, sapi, helpPending, onHelpChange }) => {
@@ -32,6 +33,7 @@ export const ExamTopBar = ({ exam, session, deadline, offsetMs, savedAt, violati
           ))}
         </div>
         {window.monExam?.isDesktop && <KeyboardPicker />}
+        {window.monExam?.volume && <VolumeCtl />}
         <span className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${violations ? "bg-rose-950 text-rose-300" : "bg-slate-800 text-slate-300"}`} data-testid="violations-indicator">
           <ShieldAlert className="h-3.5 w-3.5" />{violations}/{limit ?? exam.settings.max_violations}
         </span>

@@ -541,6 +541,17 @@ ipcMain.handle("set-keyboard", async (_e, klid) => {
   if (ok) setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.focus(); }, 100);
   return ok;
 });
+const VOL_KEYS = { up: 0xaf, down: 0xae, mute: 0xad };
+ipcMain.handle("volume", async (_e, action) => {
+  const vk = VOL_KEYS[String(action)];
+  if (process.platform !== "win32" || !vk) return false;
+  const times = action === "mute" ? 1 : 5;
+  const ps = `Add-Type @'
+using System; using System.Runtime.InteropServices;
+public class V { [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr x); }
+'@; for ($i=0; $i -lt ${times}; $i++) { [V]::keybd_event(${vk}, 0, 1, [UIntPtr]::Zero); [V]::keybd_event(${vk}, 0, 3, [UIntPtr]::Zero); Start-Sleep -Milliseconds 15 }; 'ok'`;
+  return new Promise((resolve) => execFile(PS_EXE, ["-NoProfile", "-NonInteractive", "-Command", ps], { windowsHide: true, timeout: 8000 }, (err, out) => { const ok = !err && /ok/.test(String(out)); log(`volume ${action}: ${ok ? "ok" : "échec"}`); resolve(ok); }));
+});
 function restoreKeyboard() { if (initialKlid) { const k = initialKlid; initialKlid = null; setKlid(k); } }
 
 ipcMain.handle("machine-info", () => ({ hostname: os.hostname(), user: (os.userInfo().username || ""), app_version: app.getVersion(), os: `${os.type()} ${os.release()}` }));
