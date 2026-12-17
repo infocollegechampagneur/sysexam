@@ -299,3 +299,4 @@ FastAPI (server.py, auth.py, storage.py, seed.py) + MongoDB + React (Tiptap edit
 - Volume (desktop 1.3.19) : IPC `volume` up/down/mute via keybd_event VK_VOLUME_* (5 pressions ≈ 10 %) ; VolumeCtl dans ExamTopBar (Electron seulement, testids volume-down/mute/up-btn).
 - Dashboard : bouton-filtre « Voir les examens en cours » (live-exams-filter-btn, compteur) basé sur `active_count` (sessions in_progress vues < 10 min, calculé dans list_exams) ; carte : « n élève(s) en train de composer ».
 - Carte « Examens en cours » : bouton +/− par examen → liste des copies non remises (in_progress/locked) avec pastille verte (actif) ou grise (inactif), statut, # élève, heure « vu ». Données `pending`/`pending_total` dans exam_activity().
+- Carte « Examens en cours » : bouton « Remettre pour l'élève » par copie non remise (live-submit-{code}-{i}), confirmation, rafraîchit la carte. `POST /sessions/{id}/submit` autorisé à l'admin pour toute copie.

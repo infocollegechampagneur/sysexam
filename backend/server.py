@@ -703,10 +703,10 @@ async def exam_activity() -> dict:
         docs = await db.exams.find({"id": {"$in": list(counts)}}, {"_id": 0, "id": 1, "title": 1, "teacher_id": 1, "code": 1}).to_list(500)
         teachers = {u["id"]: u.get("name") or u.get("email") for u in await db.users.find({"id": {"$in": [d["teacher_id"] for d in docs]}}, {"_id": 0, "id": 1, "name": 1, "email": 1}).to_list(500)}
         exams = sorted([{"id": d["id"], "title": d["title"], "code": d["code"], "teacher": teachers.get(d["teacher_id"], "?"), "students": counts[d["id"]]} for d in docs], key=lambda e: -e["students"])
-        pend = await db.sessions.find({"exam_id": {"$in": list(counts)}, "status": {"$in": ["in_progress", "locked"]}}, {"_id": 0, "exam_id": 1, "student_name": 1, "student_number": 1, "status": 1, "last_seen": 1, "started_at": 1}).to_list(5000)
+        pend = await db.sessions.find({"exam_id": {"$in": list(counts)}, "status": {"$in": ["in_progress", "locked"]}}, {"_id": 0, "id": 1, "exam_id": 1, "student_name": 1, "student_number": 1, "status": 1, "last_seen": 1, "started_at": 1}).to_list(5000)
         for e in exams:
             rows_e = [r for r in pend if r["exam_id"] == e["id"]]
-            e["pending"] = sorted([{"name": r.get("student_name", ""), "number": r.get("student_number", ""), "status": r["status"], "last_seen": r.get("last_seen") or r.get("started_at"), "active": (r.get("last_seen") or "") >= since} for r in rows_e], key=lambda x: (not x["active"], x["name"].lower()))
+            e["pending"] = sorted([{"id": r["id"], "name": r.get("student_name", ""), "number": r.get("student_number", ""), "status": r["status"], "last_seen": r.get("last_seen") or r.get("started_at"), "active": (r.get("last_seen") or "") >= since} for r in rows_e], key=lambda x: (not x["active"], x["name"].lower()))
             e["pending_total"] = len(rows_e)
     open_total = await db.sessions.count_documents({"status": "in_progress"})
     return {"active_students": sum(counts.values()), "exams": exams, "window_min": 10, "in_progress_total": open_total}
@@ -1508,7 +1508,8 @@ async def submit_session_by_teacher(session_id: str, user: dict = Depends(curren
     s = await db.sessions.find_one({"id": session_id}, {"_id": 0})
     if not s:
         raise HTTPException(status_code=404, detail="Copie introuvable")
-    await own_exam(s["exam_id"], user)
+    if user.get("role") != "admin":
+        await own_exam(s["exam_id"], user)
     if s["status"] not in ("in_progress", "locked"):
         raise HTTPException(status_code=400, detail="Cette copie est déjà remise")
     ts = now_iso()

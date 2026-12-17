@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Database, HardDrive, Globe, Archive, Mail, Server, CheckCircle2, XCircle, AlertTriangle, Radio, Plus, Minus } from "lucide-react";
+import { RefreshCw, Database, HardDrive, Globe, Archive, Mail, Server, CheckCircle2, XCircle, AlertTriangle, Radio, Plus, Minus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api, formatErr } from "@/lib/api";
@@ -23,7 +23,7 @@ const Card = ({ icon: Icon, title, ok, warn, children, testId }) => (
   </div>
 );
 
-const LiveExamsCard = ({ a }) => {
+const LiveExamsCard = ({ a, onRefresh }) => {
   const busy = a.active_students > 0;
   return (
     <div className={`sm:col-span-2 lg:col-span-3 rounded-xl border p-4 ${busy ? "border-rose-300 bg-rose-50" : "border-emerald-300 bg-emerald-50"}`} data-testid="health-live">
@@ -35,7 +35,7 @@ const LiveExamsCard = ({ a }) => {
       </div>
       {busy && (
         <ul className="mt-3 grid gap-1 text-sm text-rose-900 sm:grid-cols-2" data-testid="health-live-list">
-          {a.exams.map((e) => <LiveExamRow key={e.id} e={e} />)}
+          {a.exams.map((e) => <LiveExamRow key={e.id} e={e} onDone={onRefresh} />)}
         </ul>
       )}
       {!busy && a.in_progress_total > 0 && <p className="mt-2 text-xs text-emerald-800">{a.in_progress_total} copie(s) encore « en cours » mais sans activité récente (élèves déconnectés) : elles reprendront sans perte après une mise à jour.</p>}
@@ -62,7 +62,7 @@ export const ServerHealthPanel = () => {
         <Button size="sm" variant="outline" onClick={load} disabled={busy} data-testid="health-refresh-btn"><RefreshCw className={`mr-1.5 h-4 w-4 ${busy ? "animate-spin" : ""}`} />Revérifier</Button>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {h.activity && <LiveExamsCard a={h.activity} />}
+        {h.activity && <LiveExamsCard a={h.activity} onRefresh={load} />}
         <Card icon={Database} title="Base de données" ok={h.db.ok} testId="health-db">
           <p>{h.db.atlas ? "MongoDB Atlas (infonuagique)" : "MongoDB local (Docker)"} · <code>{h.db.name}</code>{h.db.ms != null && <> · {h.db.ms} ms</>}</p>
           {h.db.ok && <p>{h.db.counts.users} comptes · {h.db.counts.exams} examens · {h.db.counts.sessions} copies · {h.db.counts.classes} classes</p>}
@@ -93,8 +93,16 @@ export const ServerHealthPanel = () => {
   );
 };
 
-const LiveExamRow = ({ e }) => {
+const LiveExamRow = ({ e, onDone }) => {
   const [open, setOpen] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const submitFor = async (p) => {
+    if (!window.confirm(`Remettre la copie de ${p.name} avec ses dernières réponses enregistrées ? L'élève ne pourra plus écrire.`)) return;
+    setBusyId(p.id);
+    try { await api.post(`/sessions/${p.id}/submit`); toast.success(`Copie de ${p.name} remise`); onDone?.(); }
+    catch (err) { toast.error(formatErr(err)); }
+    finally { setBusyId(null); }
+  };
   const fmt = (iso) => iso ? new Date(iso).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" }) : "—";
   return (
     <li className="rounded-md bg-white/70 px-3 py-1.5" data-testid={`live-exam-${e.code}`}>
@@ -112,6 +120,10 @@ const LiveExamRow = ({ e }) => {
               <span className={`h-2 w-2 shrink-0 rounded-full ${p.active ? "bg-emerald-500" : "bg-slate-300"}`} />
               <span className="font-medium text-slate-900">{p.name}</span>{p.number && <span className="text-slate-500">#{p.number}</span>}
               <span className="text-slate-500">{p.status === "locked" ? "bloquée" : p.active ? "en train de composer" : "inactif"} · vu {fmt(p.last_seen)}</span>
+              <button type="button" onClick={() => submitFor(p)} disabled={busyId === p.id} data-testid={`live-submit-${e.code}-${i}`}
+                className="ml-auto inline-flex h-6 items-center gap-1 rounded border border-emerald-600 bg-white px-2 text-[11px] font-medium text-emerald-800 transition-colors hover:bg-emerald-600 hover:text-white disabled:opacity-50">
+                <Send className="h-3 w-3" />{busyId === p.id ? "…" : "Remettre pour l'élève"}
+              </button>
             </li>
           ))}
           {!(e.pending || []).length && <li className="text-slate-500">Toutes les copies sont remises.</li>}
