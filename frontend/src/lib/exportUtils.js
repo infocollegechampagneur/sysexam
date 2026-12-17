@@ -7,13 +7,16 @@ const EXPORT_CSS = `
   .export-root table { page-break-inside: auto; }
   .export-root .doc-html p { orphans: 3; widows: 3; }
   .export-root [data-avoid-break] { page-break-inside: avoid; break-inside: avoid; }
+  .pdf-exporting .pdf-only { display: block !important; }
+  .pdf-exporting .print\\:hidden { display: none !important; }
 `;
 
 const withExportStyles = (fn) => {
   const style = document.createElement("style");
   style.textContent = EXPORT_CSS;
   document.head.appendChild(style);
-  return Promise.resolve(fn()).finally(() => style.remove());
+  document.body.classList.add("pdf-exporting");
+  return Promise.resolve(fn()).finally(() => { style.remove(); document.body.classList.remove("pdf-exporting"); });
 };
 
 export const exportPdf = (element, filename) => withExportStyles(() =>

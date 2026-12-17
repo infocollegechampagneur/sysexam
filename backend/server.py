@@ -413,7 +413,7 @@ async def put_attendance(exam_id: str, body: AttendanceIn, user: dict = Depends(
 
 
 @api.get("/secretariat/attendance")
-async def secretariat_attendance(date: Optional[str] = None, period: str = "all", status: str = "all", _: dict = Depends(current_secretary)):
+async def secretariat_attendance(date: Optional[str] = None, period: str = "all", status: str = "all", teacher_id: Optional[str] = None, exam_id: Optional[str] = None, _: dict = Depends(current_secretary)):
     q: Dict[str, Any] = {}
     if date:
         q["date"] = date
@@ -421,12 +421,88 @@ async def secretariat_attendance(date: Optional[str] = None, period: str = "all"
         q["period"] = period
     if status in ("present", "absent"):
         q["status"] = status
+    if teacher_id:
+        q["teacher_id"] = teacher_id
+    if exam_id:
+        q["exam_id"] = exam_id
     rows = await db.attendance.find(q, {"_id": 0}).sort([("date", -1), ("period", 1), ("exam_title", 1), ("name", 1)]).to_list(5000)
     teachers = {u["id"]: u.get("name", "") for u in await db.users.find({}, {"_id": 0, "id": 1, "name": 1}).to_list(1000)}
     for r in rows:
         r["teacher_name"] = teachers.get(r.get("teacher_id"), "")
     dates = sorted({r["date"] async for r in db.attendance.aggregate([{"$group": {"_id": "$date"}}, {"$project": {"date": "$_id", "_id": 0}}])}, reverse=True)
-    return {"rows": rows, "dates": dates, "periods": PERIODS, "count": len(rows), "present": sum(1 for r in rows if r["status"] == "present"), "absent": sum(1 for r in rows if r["status"] == "absent")}
+    # Examens planifiés (plages) à cette date dont les présences ne sont pas encore saisies
+    pending = []
+    scheduled = []
+    if date:
+        async for ex in db.exams.find({"windows.0": {"$exists": True}}, {"_id": 0, "id": 1, "title": 1, "teacher_id": 1, "managers": 1, "windows": 1}):
+            for w in ex.get("windows") or []:
+                try:
+                    local = datetime.fromisoformat(str(w.get("start", "")).replace("Z", "+00:00")).astimezone(LOCAL_TZ)
+                except ValueError:
+                    continue
+                if local.date().isoformat() != date:
+                    continue
+                per = "PM" if local.hour >= 12 else "AM"
+                if period in PERIODS and per != period:
+                    continue
+                if teacher_id and ex.get("teacher_id") != teacher_id:
+                    continue
+                if exam_id and ex["id"] != exam_id:
+                    continue
+                item = {"exam_id": ex["id"], "exam_title": ex.get("title", ""), "teacher_id": ex.get("teacher_id"), "teacher_name": teachers.get(ex.get("teacher_id"), ""), "date": date, "period": per, "start": w.get("start")}
+                scheduled.append(item)
+                if not await db.attendance.find_one({"exam_id": ex["id"], "date": date, "period": per}, {"_id": 1}):
+                    pending.append(item)
+    # Listes pour les filtres (enseignants / examens ayant des présences ou une plage à la date filtrée)
+    t_ids = {r.get("teacher_id") for r in rows} | {sc["teacher_id"] for sc in scheduled}
+    teacher_opts = sorted([{"id": t, "name": teachers.get(t, "")} for t in t_ids if t], key=lambda x: x["name"].lower())
+    ex_seen = {}
+    for r in rows:
+        ex_seen.setdefault(r["exam_id"], r.get("exam_title", ""))
+    for sc in scheduled:
+        ex_seen.setdefault(sc["exam_id"], sc["exam_title"])
+    exam_opts = sorted([{"id": k, "title": v} for k, v in ex_seen.items()], key=lambda x: x["title"].lower())
+    return {"rows": rows, "dates": dates, "periods": PERIODS, "count": len(rows), "present": sum(1 for r in rows if r["status"] == "present"), "absent": sum(1 for r in rows if r["status"] == "absent"),
+            "pending": pending, "teachers": teacher_opts, "exams": exam_opts}
+
+
+class RemindIn(BaseModel):
+    exam_id: str
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    period: str = Field(pattern=r"^(AM|PM)$")
+    message: str = Field(default="", max_length=1000)
+
+
+@api.post("/secretariat/remind")
+async def secretariat_remind(body: RemindIn, user: dict = Depends(current_secretary)):
+    exam = await db.exams.find_one({"id": body.exam_id}, {"_id": 0, "id": 1, "title": 1, "teacher_id": 1, "managers": 1})
+    if not exam:
+        raise HTTPException(status_code=404, detail="Examen introuvable")
+    ids = [exam.get("teacher_id"), *(exam.get("managers") or [])]
+    people = await db.users.find({"id": {"$in": [i for i in ids if i]}, "active": {"$ne": False}}, {"_id": 0, "id": 1, "name": 1, "email": 1}).to_list(50)
+    if not people:
+        raise HTTPException(status_code=400, detail="Aucun destinataire pour cet examen")
+    when = datetime.fromisoformat(f"{body.date}T12:00:00").strftime("%d/%m/%Y")
+    subject = f"[MonExam] Présences à enregistrer — {exam.get('title', '')} ({when} {body.period})"
+    link = f"{os.environ['FRONTEND_URL'].split(',')[0].strip().rstrip('/')}/enseignant/examens/{exam['id']}/resultats"
+    note = body.message.strip()
+    text = (f"Bonjour,\n\nLe secrétariat ({user.get('name', '')}) vous rappelle que les présences/absences de l'examen « {exam.get('title', '')} » "
+            f"du {when} ({body.period} — {PERIODS[body.period]}) ne sont pas encore enregistrées.\n\n"
+            + (f"Message : {note}\n\n" if note else "")
+            + f"Pour les saisir : {link} → onglet « Présences ».\n\n— MonExamEnLigne")
+    html = text.replace("\n", "<br>").replace(link, f'<a href="{link}">{link}</a>')
+    sent, failed = [], []
+    for p in people:
+        try:
+            await asyncio.to_thread(send_mail, p["email"], subject, text, html)
+            sent.append(p["name"])
+        except Exception as e:  # noqa: BLE001
+            logger.warning("rappel présences → %s : %s", p["email"], e)
+            failed.append(p["name"])
+    await db.attendance_reminders.insert_one({"id": str(uuid.uuid4()), "exam_id": exam["id"], "date": body.date, "period": body.period, "by": user["id"], "by_name": user.get("name", ""), "to": [p["email"] for p in people], "message": note, "at": now_iso(), "sent": sent, "failed": failed})
+    if not sent:
+        raise HTTPException(status_code=502, detail="Le courriel n'a pas pu être envoyé (serveur SMTP). Réessayez plus tard.")
+    return {"ok": True, "sent": sent, "failed": failed}
 
 
 def parse_iso(s: str) -> Optional[datetime]:
