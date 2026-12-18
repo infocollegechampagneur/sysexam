@@ -11,7 +11,7 @@ import { api, formatErr } from "@/lib/api";
 
 const today = () => new Date().toLocaleDateString("fr-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
 const fmtDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const STATUS = { present: ["Présent·e", "text-emerald-700"], absent: ["Absent·e", "text-rose-700"] };
+const STATUS = { present: ["Présent·e", "text-emerald-700"], absent: ["Absent·e", "text-rose-700"], exempt: ["Exempté·e", "text-indigo-700"] };
 
 const PendingList = ({ pending, onSent }) => {
   const [open, setOpen] = useState(null);
@@ -118,7 +118,7 @@ export default function Secretariat() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600">Afficher</label>
-            <div className="flex gap-1 rounded-lg bg-slate-100 p-1">{pill("all", status, setStatus, "Présences et absences", "secretariat-status-all")}{pill("present", status, setStatus, "Présences", "secretariat-status-present")}{pill("absent", status, setStatus, "Absences", "secretariat-status-absent")}</div>
+            <div className="flex gap-1 rounded-lg bg-slate-100 p-1">{pill("all", status, setStatus, "Présences et absences", "secretariat-status-all")}{pill("present", status, setStatus, "Présences", "secretariat-status-present")}{pill("absent", status, setStatus, "Absences", "secretariat-status-absent")}{pill("exempt", status, setStatus, "Exemptés", "secretariat-status-exempt")}</div>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600">Enseignant·e</label>
@@ -144,7 +144,7 @@ export default function Secretariat() {
 
         {data && (
           <p className="mt-4 text-sm text-slate-600" data-testid="secretariat-summary">
-            {date ? fmtDate(date) : "Toutes les dates"} · {period === "all" ? "AM + PM" : period} · <strong>{data.count}</strong> inscription(s) · <span className="text-emerald-700">{data.present} présence(s)</span> · <span className="text-rose-700">{data.absent} absence(s)</span>
+            {date ? fmtDate(date) : "Toutes les dates"} · {period === "all" ? "AM + PM" : period} · <strong>{data.count}</strong> inscription(s) · <span className="text-emerald-700">{data.present} présence(s)</span> · <span className="text-rose-700">{data.absent} absence(s)</span>{data.exempt > 0 && <> · <span className="text-indigo-700">{data.exempt} exempté(s)</span></>}
           </p>
         )}
         {data?.pending?.length > 0 && <PendingList pending={data.pending} onSent={load} />}

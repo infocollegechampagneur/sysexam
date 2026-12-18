@@ -198,6 +198,8 @@ class ExamIn(BaseModel):
         return v or None
     windows: List[Dict[str, str]] = []
     attendance_roster: List[str] = []
+    attendance_class_id: Optional[str] = None
+    attendance_exempt: List[str] = []
 
 
 class RosterStudent(BaseModel):
@@ -354,10 +356,13 @@ def norm_name(n: str) -> str:
 
 
 async def roster_of(exam: dict) -> List[str]:
-    names = [n.strip() for n in (exam.get("attendance_roster") or []) if n and n.strip()]
-    if not names and exam.get("class_id"):
-        cls = await db.classes.find_one({"id": exam["class_id"]}, {"_id": 0, "students": 1}) or {}
+    names: List[str] = []
+    cid = exam.get("attendance_class_id") or exam.get("class_id")
+    if cid:
+        cls = await db.classes.find_one({"id": cid}, {"_id": 0, "students": 1}) or {}
         names = [st.get("name", "").strip() for st in cls.get("students") or [] if st.get("name")]
+    if not names:
+        names = [n.strip() for n in (exam.get("attendance_roster") or []) if n and n.strip()]
     seen, out = set(), []
     for n in names:
         if norm_name(n) not in seen:
@@ -390,8 +395,9 @@ async def get_attendance(exam_id: str, date: Optional[str] = None, period: Optio
             continue
         if local.date().isoformat() == date and ("PM" if local.hour >= 12 else "AM") == period:
             seen.add(norm_name(sess.get("student_name", "")))
-    rows = [{"name": n, "status": marks.get(n), "connected": norm_name(n) in seen} for n in roster]
-    return {"date": date, "period": period, "dates": dates, "periods": PERIODS, "rows": rows, "roster_size": len(roster), "from_class": not exam.get("attendance_roster") and bool(exam.get("class_id"))}
+    exempt = {norm_name(n) for n in exam.get("attendance_exempt") or []}
+    rows = [{"name": n, "status": marks.get(n), "connected": norm_name(n) in seen, "exempt": norm_name(n) in exempt} for n in roster]
+    return {"date": date, "period": period, "dates": dates, "periods": PERIODS, "rows": rows, "roster_size": len(roster), "from_class": bool(exam.get("attendance_class_id") or exam.get("class_id"))}
 
 
 @api.put("/exams/{exam_id}/attendance")
@@ -403,7 +409,7 @@ async def put_attendance(exam_id: str, body: AttendanceIn, user: dict = Depends(
         name = name.strip()
         if not name:
             continue
-        if status in ("present", "absent"):
+        if status in ("present", "absent", "exempt"):
             await db.attendance.update_one({"exam_id": exam_id, "date": body.date, "period": body.period, "name": name},
                                            {"$set": {"status": status, "marked_by": user["id"], "marked_by_name": user.get("name", ""), "marked_at": now, "exam_title": exam.get("title", ""), "teacher_id": exam.get("teacher_id")},
                                             "$setOnInsert": {"id": str(uuid.uuid4())}}, upsert=True)
@@ -420,7 +426,7 @@ async def secretariat_attendance(date: Optional[str] = None, period: str = "all"
         q["date"] = date
     if period in PERIODS:
         q["period"] = period
-    if status in ("present", "absent"):
+    if status in ("present", "absent", "exempt"):
         q["status"] = status
     if teacher_id:
         q["teacher_id"] = teacher_id
@@ -463,7 +469,7 @@ async def secretariat_attendance(date: Optional[str] = None, period: str = "all"
     for sc in scheduled:
         ex_seen.setdefault(sc["exam_id"], sc["exam_title"])
     exam_opts = sorted([{"id": k, "title": v} for k, v in ex_seen.items()], key=lambda x: x["title"].lower())
-    return {"rows": rows, "dates": dates, "periods": PERIODS, "count": len(rows), "present": sum(1 for r in rows if r["status"] == "present"), "absent": sum(1 for r in rows if r["status"] == "absent"),
+    return {"rows": rows, "dates": dates, "periods": PERIODS, "count": len(rows), "present": sum(1 for r in rows if r["status"] == "present"), "absent": sum(1 for r in rows if r["status"] == "absent"), "exempt": sum(1 for r in rows if r["status"] == "exempt"),
             "pending": pending, "teachers": teacher_opts, "exams": exam_opts}
 
 

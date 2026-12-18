@@ -23,7 +23,7 @@ import { EXAM_TYPES, STATUS_LABELS } from "@/lib/tools";
 
 const ICONS = { form: ListChecks, redaction: PenLine, document: FileText };
 const EMPTY = {
-  title: "", subject: "", instructions: "", exam_type: "form", duration_minutes: 0, questions: [], writing_prompt: "", status: "draft", class_id: null, doc_answer_mode: "separate", help_recipients: [], teams_webhook: "", relay_email: "", managers: [], group_exam: false, windows: [], attendance_roster: [],
+  title: "", subject: "", instructions: "", exam_type: "form", duration_minutes: 0, questions: [], writing_prompt: "", status: "draft", class_id: null, doc_answer_mode: "separate", help_recipients: [], teams_webhook: "", relay_email: "", managers: [], group_exam: false, windows: [], attendance_roster: [], attendance_class_id: null, attendance_exempt: [],
   settings: { allowed_tools: ["antidote", "wordq", "lexibar"], max_violations: 3, lock_on_max: true, require_fullscreen: true, block_clipboard: true, browser_spellcheck: false,     partial_credit: false, shuffle_options: false, help_button: true, clipboard_internal: true },
 };
 const FIELDS = Object.keys(EMPTY);
@@ -149,11 +149,35 @@ export default function ExamBuilder() {
             </div>
             <div className="md:col-span-2"><WindowsEditor value={form.windows || []} onChange={(v) => set("windows", v)} /></div>
             <div className="md:col-span-2" data-testid="attendance-roster-section">
-              <Label className="flex items-center gap-1.5"><ClipboardList className="h-4 w-4 text-blue-900" />Liste des élèves (présences)</Label>
-              <p className="mb-1.5 mt-1 text-xs text-slate-500">Un nom par ligne. Dans le suivi, onglet « Présences », vous cocherez Présent / Absent pour la date de la plage horaire et la période (AM 9 h–midi, PM 13 h–16 h) ; le secrétariat voit ces rapports. Vide : la liste de la classe associée est utilisée.</p>
-              <Textarea rows={5} value={(form.attendance_roster || []).join("\n")} onChange={(e) => set("attendance_roster", e.target.value.split("\n"))} onBlur={() => set("attendance_roster", (form.attendance_roster || []).map((n) => n.trim()).filter(Boolean))}
-                placeholder={"Tremblay, Léa\nGagnon, Noah\n…"} className="mt-1 font-mono text-sm" data-testid="attendance-roster-input" />
-              <p className="mt-1 text-xs text-slate-500">{(form.attendance_roster || []).filter((n) => n.trim()).length} élève(s)</p>
+              <Label className="flex items-center gap-1.5"><ClipboardList className="h-4 w-4 text-blue-900" />Présences — liste des élèves</Label>
+              <p className="mb-1.5 mt-1 text-xs text-slate-500">Choisissez la liste de classe dont les élèves doivent être présents à cet examen (gérez vos listes dans l'onglet « Classes »). Dans le suivi, onglet « Présences », vous cocherez Présent / Absent pour la date de la plage horaire (AM 9 h–midi, PM 13 h–16 h) ; le secrétariat voit ces rapports.</p>
+              <Select value={form.attendance_class_id || (form.class_id ? "same" : "none")} onValueChange={(v) => set("attendance_class_id", v === "none" || v === "same" ? null : v)}>
+                <SelectTrigger className="mt-1" data-testid="attendance-class-select"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {form.class_id ? <SelectItem value="same">Même liste que l'examen ({classes.find((c) => c.id === form.class_id)?.name || "classe"})</SelectItem> : <SelectItem value="none">Aucune liste (pas de prise de présences)</SelectItem>}
+                  {classes.filter((c) => c.id !== form.class_id).map((c) => <SelectItem key={c.id} value={c.id}>{c.name} ({c.students.length} élèves)</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {(() => {
+                const cls = classes.find((c) => c.id === (form.attendance_class_id || form.class_id));
+                if (!cls) return (form.attendance_roster || []).length > 0 ? <p className="mt-2 text-xs text-amber-700">Ancienne liste manuelle ({form.attendance_roster.length} noms) encore utilisée — choisissez une classe pour la remplacer.</p> : null;
+                const ex = new Set((form.attendance_exempt || []).map((n) => n.trim().toLowerCase()));
+                const toggle = (name) => { const k = name.trim().toLowerCase(); set("attendance_exempt", ex.has(k) ? (form.attendance_exempt || []).filter((n) => n.trim().toLowerCase() !== k) : [...(form.attendance_exempt || []), name]); };
+                return (
+                  <div className="mt-2 rounded-lg border border-slate-200" data-testid="attendance-exempt-list">
+                    <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2 text-xs text-slate-600"><span>{cls.students.length} élève(s) · {ex.size} exempté(s)</span><span>Cochez <strong>Exempté</strong> pour les élèves dispensés (affichés avec la mention dans les présences ; vous pourrez quand même les marquer présents).</span></div>
+                    <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
+                      {cls.students.map((st, i) => (
+                        <li key={`${st.name}-${i}`} className="flex items-center justify-between px-3 py-1.5 text-sm">
+                          <span className={ex.has(st.name.trim().toLowerCase()) ? "text-slate-400 line-through" : "text-slate-800"}>{st.name}{st.number ? <span className="ml-2 text-xs text-slate-400">{st.number}</span> : null}</span>
+                          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-slate-600"><input type="checkbox" checked={ex.has(st.name.trim().toLowerCase())} onChange={() => toggle(st.name)} className="h-3.5 w-3.5 accent-blue-900" data-testid={`attendance-exempt-${i}`} />Exempté</label>
+                        </li>
+                      ))}
+                      {!cls.students.length && <li className="px-3 py-3 text-xs text-slate-500">Cette classe n'a pas encore d'élèves — ajoutez-les dans l'onglet « Classes ».</li>}
+                    </ul>
+                  </div>
+                );
+              })()}
             </div>
             <div className="md:col-span-2" data-testid="help-recipients-section">
               <Label className="flex items-center gap-1.5"><HandHelping className="h-4 w-4 text-amber-600" />Collègues avertis quand un élève demande de l'aide</Label>

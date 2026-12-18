@@ -19,15 +19,16 @@ export const AttendancePanel = ({ examId }) => {
     try {
       const { data: r } = await api.get(`/exams/${examId}/attendance`, { params: { date: d || undefined, period: p || undefined } });
       setData(r); setDate(r.date); setPeriod(r.period);
-      setMarks(Object.fromEntries(r.rows.map((x) => [x.name, x.status])));
+      setMarks(Object.fromEntries(r.rows.map((x) => [x.name, x.status || (x.exempt ? "exempt" : null)])));
       setDirty(false);
     } catch (e) { toast.error(formatErr(e)); }
   }, [examId]);
   useEffect(() => { load(); }, [load]);
 
-  const set = (name, status) => { setMarks((m) => ({ ...m, [name]: m[name] === status ? null : status })); setDirty(true); };
-  const fillAll = (status) => { setMarks(Object.fromEntries(data.rows.map((x) => [x.name, status]))); setDirty(true); };
-  const fillFromConnections = () => { setMarks(Object.fromEntries(data.rows.map((x) => [x.name, x.connected ? "present" : "absent"]))); setDirty(true); };
+  const base = (x) => (x.exempt ? "exempt" : null);
+  const set = (name, status) => { setMarks((m) => { const row = data.rows.find((x) => x.name === name); return { ...m, [name]: m[name] === status ? base(row) : status }; }); setDirty(true); };
+  const fillAll = (status) => { setMarks(Object.fromEntries(data.rows.map((x) => [x.name, x.exempt && status !== "present" ? "exempt" : status]))); setDirty(true); };
+  const fillFromConnections = () => { setMarks(Object.fromEntries(data.rows.map((x) => [x.name, x.connected ? "present" : (x.exempt ? "exempt" : "absent")]))); setDirty(true); };
   const save = async () => {
     setBusy(true);
     try { await api.put(`/exams/${examId}/attendance`, { date, period, marks }); toast.success("Présences enregistrées — visibles par le secrétariat"); setDirty(false); }
@@ -37,6 +38,7 @@ export const AttendancePanel = ({ examId }) => {
   if (!data) return <div className="mt-4 flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Chargement…</div>;
   const nPresent = Object.values(marks).filter((v) => v === "present").length;
   const nAbsent = Object.values(marks).filter((v) => v === "absent").length;
+  const nExempt = Object.values(marks).filter((v) => v === "exempt").length;
   return (
     <div className="mt-4 rounded-xl border border-slate-200 bg-white p-5" data-testid="attendance-panel">
       <div className="flex flex-wrap items-end gap-4">
@@ -69,12 +71,12 @@ export const AttendancePanel = ({ examId }) => {
         </div>
       </div>
       <p className="mt-3 text-sm text-slate-600" data-testid="attendance-summary">
-        <strong>{fmtDate(date)}</strong> · {period} · {data.roster_size} élève(s) sur la liste{data.from_class ? " (liste de la classe)" : ""} · <span className="text-emerald-700">{nPresent} présent(s)</span> · <span className="text-rose-700">{nAbsent} absent(s)</span>
+        <strong>{fmtDate(date)}</strong> · {period} · {data.roster_size} élève(s) sur la liste{data.from_class ? " (liste de la classe)" : ""} · <span className="text-emerald-700">{nPresent} présent(s)</span> · <span className="text-rose-700">{nAbsent} absent(s)</span>{nExempt > 0 && <> · <span className="text-indigo-700">{nExempt} exempté(s)</span></>}
         {dirty && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">non enregistré</span>}
       </p>
       {!data.rows.length ? (
         <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500" data-testid="attendance-empty">
-          <ClipboardList className="mx-auto mb-2 h-6 w-6 text-slate-400" />Aucun élève sur la liste. Dans l'éditeur de l'examen, remplissez « Liste des élèves (présences) » ou associez une classe.
+          <ClipboardList className="mx-auto mb-2 h-6 w-6 text-slate-400" />Aucun élève sur la liste. Dans l'éditeur de l'examen, section « Présences — liste des élèves », choisissez une liste de classe.
         </div>
       ) : (
         <table className="mt-3 w-full text-sm" data-testid="attendance-table">
@@ -82,14 +84,15 @@ export const AttendancePanel = ({ examId }) => {
           <tbody>
             {data.rows.map((r, i) => (
               <tr key={r.name} className="border-t border-slate-100" data-testid={`attendance-row-${i}`}>
-                <td className="py-2 font-medium text-slate-800">{r.name}</td>
+                <td className="py-2 font-medium text-slate-800">{r.name}{r.exempt && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800" data-testid={`attendance-exempt-badge-${i}`}>Exempté</span>}</td>
                 <td className="py-2 text-xs">{r.connected ? <span className="text-emerald-700" data-testid={`attendance-connected-${i}`}>connecté·e à l'examen</span> : <span className="text-slate-400">—</span>}</td>
                 <td className="py-2">
                   <div className="flex justify-end gap-1.5">
                     <button type="button" onClick={() => set(r.name, "present")} data-testid={`attendance-present-${i}`} aria-pressed={marks[r.name] === "present"}
                       className={`flex h-8 items-center gap-1 rounded-md border px-3 text-xs font-medium ${marks[r.name] === "present" ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 text-slate-600 hover:bg-emerald-50"}`}><Check className="h-3.5 w-3.5" />Présent</button>
-                    <button type="button" onClick={() => set(r.name, "absent")} data-testid={`attendance-absent-${i}`} aria-pressed={marks[r.name] === "absent"}
-                      className={`flex h-8 items-center gap-1 rounded-md border px-3 text-xs font-medium ${marks[r.name] === "absent" ? "border-rose-600 bg-rose-600 text-white" : "border-slate-300 text-slate-600 hover:bg-rose-50"}`}><X className="h-3.5 w-3.5" />Absent</button>
+                    {!r.exempt && <button type="button" onClick={() => set(r.name, "absent")} data-testid={`attendance-absent-${i}`} aria-pressed={marks[r.name] === "absent"}
+                      className={`flex h-8 items-center gap-1 rounded-md border px-3 text-xs font-medium ${marks[r.name] === "absent" ? "border-rose-600 bg-rose-600 text-white" : "border-slate-300 text-slate-600 hover:bg-rose-50"}`}><X className="h-3.5 w-3.5" />Absent</button>}
+                    {r.exempt && marks[r.name] !== "present" && <span className="flex h-8 items-center rounded-md border border-indigo-200 bg-indigo-50 px-3 text-xs font-medium text-indigo-800">Exempté (non attendu)</span>}
                   </div>
                 </td>
               </tr>
