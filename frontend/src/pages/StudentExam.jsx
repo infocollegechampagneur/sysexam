@@ -210,7 +210,7 @@ export default function StudentExam() {
     <div className="lockdown min-h-screen bg-slate-900" data-testid="exam-shell">
       <ExamTopBar exam={exam} session={session} deadline={deadline} offsetMs={data.offsetMs} savedAt={savedAt} violations={violations} limit={limit} desktopTools={desktopTools}
         onTool={openTool} onSubmit={submit} submitting={submitting} onExpire={onExpire} paused={paused} sapi={sapi} helpPending={helpPending} onHelpChange={setHelpPending}
-        unanswered={exam.questions.filter((q) => { const v = answers[q.id]; return Array.isArray(v) ? v.length === 0 : String(v ?? "").trim() === "" || v === "<p></p>"; }).length} essayWords={exam.exam_type !== "form" ? wordCount(essay) : null} />
+        unanswered={exam.questions.filter((q) => { const v = answers[q.id]; return Array.isArray(v) ? v.length === 0 : String(v ?? "").trim() === "" || v === "<p></p>"; }).length} essayWords={exam.exam_type !== "form" && !(exam.exam_type === "document" && exam.doc_answer_mode === "inline" && exam.file?.kind === "pdf") ? wordCount(essay) : null} annotationCount={exam.exam_type === "document" && exam.doc_answer_mode === "inline" && exam.file?.kind === "pdf" ? annotations.length + Object.values(extraWork || {}).reduce((n, w) => n + (w?.annotations?.length || 0) + (w?.strokes?.length || 0), 0) : null} />
       {!needFs && status !== "locked" && (
         <ExamBody exam={exam} answers={answers} setAnswer={setAnswer} essay={essay} setEssay={setEssayV} fetchBlob={fetchBlob} fetchExtraBlob={fetchExtraBlob} annotations={annotations} setAnnotations={setAnnotations} extraWork={extraWork} setExtraWork={setExtraWork} desktopTools={desktopTools} onEvent={onEvent} />
       )}

@@ -7,7 +7,7 @@ import { KeyboardPicker } from "@/components/student/KeyboardPicker";
 import { VolumeCtl } from "@/components/student/VolumeCtl";
 import { TOOLS } from "@/lib/tools";
 
-export const ExamTopBar = ({ exam, session, deadline, offsetMs, savedAt, violations, limit, desktopTools, onTool, onSubmit, submitting, onExpire, paused, unanswered = 0, essayWords = null, sapi, helpPending, onHelpChange }) => {
+export const ExamTopBar = ({ exam, session, deadline, offsetMs, savedAt, violations, limit, desktopTools, onTool, onSubmit, submitting, onExpire, paused, unanswered = 0, essayWords = null, annotationCount = null, sapi, helpPending, onHelpChange }) => {
   const allowed = TOOLS.filter((t) => exam.settings.allowed_tools.includes(t.id));
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950">
@@ -55,6 +55,7 @@ export const ExamTopBar = ({ exam, session, deadline, offsetMs, savedAt, violati
                   <p>Une fois remise, vous ne pourrez plus modifier vos réponses. Vous recevrez ensuite une <strong>confirmation avec un numéro</strong> : attendez-la avant de fermer.</p>
                   {unanswered > 0 && <p className="rounded-md bg-amber-50 px-3 py-2 text-amber-900" data-testid="submit-unanswered-warning">Attention : <strong>{unanswered} question(s) sans réponse</strong>.</p>}
                   {essayWords !== null && <p className="text-slate-600" data-testid="submit-essay-words">Production écrite : <strong>{essayWords} mots</strong>{essayWords === 0 ? " — votre rédaction est vide !" : ""}</p>}
+                  {annotationCount !== null && <p className="text-slate-600" data-testid="submit-annotations">Travail dans le document : <strong>{annotationCount} zone(s) de texte, marque(s) ou trait(s)</strong>{annotationCount === 0 ? " — vous n'avez encore rien écrit dans le document !" : ""}</p>}
                 </div>
               </AlertDialogDescription>
             </AlertDialogHeader>
