@@ -41,6 +41,13 @@ export const SettingsPanel = ({ settings, onChange }) => {
           <Row title="Plein écran obligatoire" desc="L'examen est masqué tant que l'élève n'est pas en plein écran." checked={settings.require_fullscreen} onChange={(v) => set("require_fullscreen", v)} testId="setting-require-fullscreen" />
           <Row title="Bloquer copier / coller" desc="Copier, couper, coller, glisser-déposer et clic droit désactivés." checked={settings.block_clipboard} onChange={(v) => set("block_clipboard", v)} testId="setting-block-clipboard" />
           {settings.block_clipboard && <Row title="Autoriser le copier-coller à l'intérieur de l'examen" desc="L'élève peut copier et coller un texte provenant de l'examen (énoncé, sa réponse). Tout collage d'un texte externe reste bloqué et signalé." checked={settings.clipboard_internal !== false} onChange={(v) => set("clipboard_internal", v)} testId="setting-clipboard-internal" />}
+          <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 p-3" data-testid="setting-auto-submit">
+            <div>
+              <p className="text-sm font-medium text-slate-800">Remise automatique si l'élève disparaît</p>
+              <p className="text-xs text-slate-500">Ordinateur fermé, session Windows fermée ou application quittée sans « Remettre » : la copie est remise avec la dernière sauvegarde. L'application Windows remet immédiatement ; le serveur remet aussi après ce délai sans aucune activité (0 = jamais).</p>
+            </div>
+            <label className="flex shrink-0 items-center gap-1 text-sm"><input type="number" min={0} max={240} value={settings.auto_submit_minutes ?? 20} onChange={(e) => set("auto_submit_minutes", Math.max(0, parseInt(e.target.value || "0", 10)))} className="h-9 w-20 rounded-md border border-slate-300 px-2" data-testid="setting-auto-submit-minutes" /> min</label>
+          </div>
           <Row title="Correcteur orthographique et grammatical" desc="Comme dans Word : les fautes sont soulignées (rouge = orthographe, bleu = grammaire) et un clic propose des corrections." checked={settings.browser_spellcheck} onChange={(v) => set("browser_spellcheck", v)} testId="setting-browser-spellcheck" />
           {settings.browser_spellcheck && (
             <label className="flex items-center justify-between gap-3 py-2 text-sm" data-testid="setting-spell-language-row">

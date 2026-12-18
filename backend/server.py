@@ -160,6 +160,7 @@ class ExamSettings(BaseModel):
     help_button: bool = True
     clipboard_internal: bool = True
     pdf_read_aloud: bool = True
+    auto_submit_minutes: int = 20
 
 
 class ExamIn(BaseModel):
@@ -551,6 +552,10 @@ async def scheduler_loop() -> None:
             await auto_schedule()
         except Exception as exc:  # noqa: BLE001
             logger.warning("auto_schedule: %s", exc)
+        try:
+            await auto_submit_idle()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("auto_submit_idle: %s", exc)
         await asyncio.sleep(60)
 
 
@@ -2265,6 +2270,39 @@ async def student_submit(body: AnswersIn, s: dict = Depends(current_session)):
         upd.update({"answers": body.answers, "essay_html": body.essay_html, "annotations": body.annotations, "extra_work": body.extra_work, "last_saved_at": ts})
     await db.sessions.update_one({"id": s["id"]}, {"$set": upd, "$push": {"events": ev}})
     return {"ok": True, **submit_receipt({**s, **upd}, exam)}
+
+
+AUTO_REASONS = {"session-end": "fermeture de session Windows / arrêt de l'ordinateur", "shutdown": "arrêt de l'ordinateur", "before-quit": "fermeture de l'application", "pagehide": "fermeture de la fenêtre d'examen", "idle": "aucune activité"}
+
+
+async def auto_submit_session(s: dict, reason: str, detail_extra: str = "") -> dict:
+    if s.get("status") == "submitted":
+        return s
+    ts = now_iso()
+    label = AUTO_REASONS.get(reason, reason or "automatique")
+    ev = {"type": "submitted", "detail": f"Remise automatique : {label}{detail_extra}. Réponses = dernière sauvegarde automatique.", "at": ts, "counted": False}
+    upd = {"status": "submitted", "submitted_at": ts, "receipt": uuid.uuid4().hex[:8].upper(), "auto_submitted": reason}
+    await db.sessions.update_one({"id": s["id"], "status": {"$ne": "submitted"}}, {"$set": upd, "$push": {"events": ev}})
+    logger.info("remise automatique (%s) session %s", reason, s["id"])
+    return {**s, **upd}
+
+
+@api.post("/student/submit-auto")
+async def student_submit_auto(reason: str = "pagehide", s: dict = Depends(current_session)):
+    exam = await db.exams.find_one({"id": s["exam_id"]}, {"_id": 0})
+    s2 = await auto_submit_session(s, reason)
+    return {"ok": True, **submit_receipt(s2, exam)}
+
+
+async def auto_submit_idle() -> None:
+    now = datetime.now(timezone.utc)
+    async for exam in db.exams.find({"status": "open"}, {"_id": 0, "id": 1, "settings": 1}):
+        minutes = int((exam.get("settings") or {}).get("auto_submit_minutes") or 0)
+        if minutes <= 0:
+            continue
+        limit = (now - timedelta(minutes=minutes)).isoformat()
+        async for s in db.sessions.find({"exam_id": exam["id"], "status": {"$in": ["in_progress", "locked"]}, "last_seen": {"$exists": True, "$lt": limit}}, {"_id": 0}):
+            await auto_submit_session(s, "idle", f" depuis {minutes} min (ordinateur fermé ou déconnecté ?)")
 
 
 def submit_receipt(s: dict, exam: dict) -> dict:

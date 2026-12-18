@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { studentApi, formatErr } from "@/lib/api";
+import { API, studentApi, formatErr } from "@/lib/api";
 import { TOOLS, wordCount } from "@/lib/tools";
 import { useAntiCheat } from "@/hooks/useAntiCheat";
 import { useDesktopTools, useForbiddenApps } from "@/hooks/useDesktopTools";
@@ -159,6 +159,16 @@ export default function StudentExam() {
   }, [status, sapi]);
 
   const [receipt, setReceipt] = useState(null);
+  useEffect(() => {
+    if (phase !== "exam" || !token) return undefined;
+    window.monExam?.setExamState?.({ active: true, token, api: API });
+    const bye = () => {
+      if (!window.monExam) return;
+      try { fetch(`${API}/student/submit-auto?reason=pagehide`, { method: "POST", keepalive: true, headers: { "X-Session-Token": token } }); } catch (e) { /* ignore */ }
+    };
+    window.addEventListener("pagehide", bye);
+    return () => { window.removeEventListener("pagehide", bye); window.monExam?.setExamState?.({ active: false }); };
+  }, [phase, token]);
   const submit = useCallback(async () => {
     setSubmitting(true);
     let attempt = 0;

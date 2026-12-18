@@ -264,6 +264,23 @@ function createWindow() {
   });
 }
 
+let examState = { active: false, token: "", api: "" };
+ipcMain.handle("exam-state", (_e, st) => { examState = { ...examState, ...(st || {}) }; log(`exam-state: ${examState.active ? "examen en cours" : "inactif"}`); return true; });
+function autoSubmit(reason) {
+  return new Promise((resolve) => {
+    if (!examState.active || !examState.token || !examState.api) return resolve(false);
+    const { net } = require("electron");
+    let done = false; const finish = (ok) => { if (!done) { done = true; log(`remise automatique (${reason}) : ${ok ? "ok" : "échec"}`); resolve(ok); } };
+    try {
+      const req = net.request({ method: "POST", url: `${examState.api}/student/submit-auto?reason=${encodeURIComponent(reason)}` });
+      req.setHeader("X-Session-Token", examState.token);
+      req.on("response", (res) => { finish(res.statusCode < 300); res.on("data", () => {}); });
+      req.on("error", () => finish(false));
+      req.end();
+    } catch (e) { finish(false); }
+    setTimeout(() => finish(false), 3000);
+  });
+}
 ipcMain.handle("set-lockdown", (_e, on, opts = {}) => {
   locked = !!on;
   lockTools = locked ? (opts.desktopTools || []) : [];
@@ -556,7 +573,7 @@ function restoreKeyboard() { if (initialKlid) { const k = initialKlid; initialKl
 
 ipcMain.handle("machine-info", () => ({ hostname: os.hostname(), user: (os.userInfo().username || ""), app_version: app.getVersion(), os: `${os.type()} ${os.release()}` }));
 
-ipcMain.handle("quit-app", () => { log("quit-app demandé après remise"); restoreKeyboard(); locked = false; lockTools = []; globalShortcut.unregisterAll(); stopKeyHook(); setTimeout(() => app.quit(), 200); return true; });
+ipcMain.handle("quit-app", () => { log("quit-app demandé après remise"); examState.active = false; restoreKeyboard(); locked = false; lockTools = []; globalShortcut.unregisterAll(); stopKeyHook(); setTimeout(() => app.quit(), 200); return true; });
 
 function setupAutoUpdate() {
   if (!app.isPackaged || config.autoUpdate !== true) return log("mise à jour automatique désactivée (distribution par GPO)");
@@ -581,6 +598,14 @@ if (!app.requestSingleInstanceLock()) {
     powerMonitor.on("unlock-screen", () => back("unlock-screen"));
     powerMonitor.on("resume", () => back("resume"));
     powerMonitor.on("user-did-become-active", () => { if (locked && win && !win.isDestroyed() && !win.isFullScreen()) reassertKiosk(); });
+    powerMonitor.on("shutdown", () => { autoSubmit("shutdown"); });
+    try { powerMonitor.on("session-end", (ev) => { log(`session-end: ${(ev && ev.reasons || []).join(",")}`); autoSubmit("session-end"); }); } catch (e) { /* ancien Electron */ }
+  });
+  let quitReady = false;
+  app.on("before-quit", (e) => {
+    if (quitReady || !examState.active) return;
+    e.preventDefault();
+    autoSubmit("before-quit").finally(() => { quitReady = true; examState.active = false; app.quit(); });
   });
   app.on("window-all-closed", () => app.quit());
   app.on("will-quit", () => { globalShortcut.unregisterAll(); stopKeyHook(); });

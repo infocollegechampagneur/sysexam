@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("monExam", {
   isDesktop: true,
   setLockdown: (on, opts) => ipcRenderer.invoke("set-lockdown", on, opts),
+  setExamState: (st) => ipcRenderer.invoke("exam-state", st),
   runningTools: () => ipcRenderer.invoke("tools-running"),
   installedTools: () => ipcRenderer.invoke("tools-installed"),
   launchTool: (id) => ipcRenderer.invoke("launch-tool", id),
