@@ -62,7 +62,7 @@
       <li>comment surveiller en direct, répondre aux demandes d'aide, corriger et exporter.</li>
     </ul>
   </div>
-  <div class="meta">Version du guide : décembre 2026 · Application Windows 1.3.16+ (1.3.19 recommandée) · Conçu par le Collège Champagneur</div>
+  <div class="meta">Version du guide : décembre 2026 · Application Windows 1.3.16+ (1.3.20 recommandée) · Conçu par le Collège Champagneur</div>
 </section>
 
 <section class="toc">
@@ -137,7 +137,7 @@
   <li><strong>Liste de classe</strong> (facultatif) : si vous en choisissez une, seuls les élèves inscrits (nom + matricule) peuvent rejoindre (voir section 13).</li>
   <li><strong>Collègues avertis quand un élève demande de l'aide</strong> : cochez les surveillant·e·s ou technicien·ne·s qui doivent recevoir les alertes « J'ai besoin d'aide » en plus de vous.</li>
   <li><strong>Gestionnaires de l'examen</strong> : cochez les collègues qui doivent pouvoir gérer cet examen <em>comme vous</em> (il apparaît dans leur tableau de bord ; ils peuvent le modifier, le surveiller, le corriger, l'exporter, vider les copies). Seul le propriétaire peut le supprimer. Pratique pour un remplaçant, un co-enseignant ou le technicien qui surveille la salle.</li>
-  <li><strong>Liste des élèves (présences)</strong> (facultatif) : un nom par ligne. Elle alimente l'onglet <em>Présences</em> du Suivi (section 14) ; vide, la liste de classe associée est utilisée.</li>
+  <li><strong>Présences — liste des élèves</strong> (facultatif) : choisissez la <strong>liste de classe</strong> (onglet <em>Classes</em>) des élèves attendus à cet examen — par défaut celle associée à l'examen. Sous la liste, cochez <strong>Exempté</strong> pour les élèves dispensés. Cette liste alimente l'onglet <em>Présences</em> du Suivi (section 14).</li>
   <li><strong>Plages de disponibilité</strong> (facultatif) : <span class="btn">Ajouter une plage</span> → date et heure de <strong>début</strong> et de <strong>fin</strong>. Vous pouvez en ajouter plusieurs (ex. groupe 201 lundi 9 h–10 h, groupe 202 mardi 13 h–14 h). L'examen doit être <em>Ouvert</em> <strong>et</strong> dans une plage pour que les élèves puissent entrer le code ; hors plage, ils voient « L'examen n'est pas disponible pour le moment » avec la prochaine plage. <strong>Sans plage</strong>, l'examen ouvert est disponible en tout temps. Un élève déjà commencé peut terminer même si la plage se ferme.</li>
 </ol>
 <div class="tip"><b>Plages ou statut ?</b> Le statut (Brouillon / Ouvert / Fermé) reste l'interrupteur principal. Les plages servent à <em>programmer</em> l'ouverture : vous pouvez mettre l'examen Ouvert la veille, il ne deviendra accessible qu'à l'heure prévue. Les heures sont celles de l'école (Montréal). La date et l'heure de la plage servent aussi de date/période (AM 9 h–midi, PM 13 h–16 h) pour les présences.</div>
@@ -183,6 +183,7 @@
   <tr><td>Correcteur orthographique et grammatical</td><td>Active le correcteur intégré (soulignements rouge/bleu et suggestions, voir section 5) et le choix de la langue : Français, Anglais ou détection automatique. Désactivé par défaut pour les évaluations de français.</td></tr>
   <tr><td>Application Windows obligatoire</td><td>Refuse l'accès depuis un simple navigateur : l'élève doit utiliser l'application MonExamEnLigne du poste (mode verrouillé).</td></tr>
   <tr><td>Code de sortie d'urgence</td><td>Dans l'application Windows, <span class="key">Ctrl+Alt+Maj+U</span> + ce code permet au personnel de sortir du mode verrouillé. Ne le donnez pas aux élèves ; chaque utilisation est notée.</td></tr>
+  <tr><td>Remise automatique si l'élève disparaît</td><td>Si une copie en cours ne donne plus aucun signe de vie pendant ce délai (20 min par défaut ; 0 = jamais), le serveur la remet automatiquement avec la dernière sauvegarde. Dans l'application Windows 1.3.20+, éteindre l'ordinateur, fermer sa session Windows ou quitter l'application remet la copie <em>immédiatement</em>. L'historique indique « Remise automatique : … » ; vous pouvez toujours rouvrir la copie.</td></tr>
   <tr><td>Signalements et blocage</td><td>Nombre de sorties/infractions permises avant le blocage automatique de la copie. Une fois bloquée, la copie attend votre décision (section 9).</td></tr>
   <tr><td>Barème partiel</td><td>Pour les choix multiples à plusieurs bonnes réponses : points proportionnels (bonnes cochées moins mauvaises cochées). Désactivé = tout ou rien.</td></tr>
   <tr><td>Mélanger les choix de réponse</td><td>Chaque élève voit les choix dans un ordre différent.</td></tr>
@@ -210,9 +211,9 @@
   <li>Il clique <span class="btn green">Commencer</span> : l'écran passe en plein écran verrouillé. <strong>Il n'y a aucune limite de temps</strong> : l'élève travaille jusqu'à ce qu'il remette sa copie (ou que vous la bloquiez).</li>
   <li>Barre du haut : état « Enregistré », nombre de signalements, boutons des outils permis (« ouvrir » si l'outil est fermé, « devant » pour le ramener au premier plan — y compris ses fenêtres de configuration ou de profil), bouton <span class="btn amber">J'ai besoin d'aide</span> et <span class="btn green">Remettre</span>. Dans l'application Windows s'ajoutent le sélecteur de <strong>clavier</strong> (Français Canada, Canadien multilingue CSA, Anglais…) et les boutons de <strong>volume</strong> (baisser, sourdine, monter).</li>
   <li>Chaque sortie <em>volontaire</em> (changement de fenêtre, sortie du plein écran, collage externe…) affiche un avertissement et compte un signalement. Une application qui s'ouvre toute seule en arrière-plan (Teams, Outlook, une mise à jour…) est <strong>fermée automatiquement</strong> par l'application Windows et notée « non compté » ; les outils permis (WordQ, Lexibar, Antidote) ne comptent jamais. Au seuil, la copie se <strong>bloque</strong> : l'élève ne peut plus écrire jusqu'à ce que vous le débloquiez.</li>
-  <li>À la remise, une confirmation demande s'il reste des questions sans réponse, puis l'écran de <strong>confirmation de remise</strong> avec un numéro de confirmation s'affiche. Le bouton vert ferme l'application (ou ramène à l'accueil sur le web).</li>
+  <li>À la remise, une confirmation récapitule : questions sans réponse, nombre de mots (rédaction) ou, pour un PDF rempli dans le document, le nombre de zones de texte, marques et traits. Puis l'écran de <strong>confirmation de remise</strong> avec un numéro de confirmation s'affiche. Le bouton vert ferme l'application (ou ramène à l'accueil sur le web).</li>
 </ol>
-<div class="tip"><b>Panne, fermeture accidentelle, redémarrage</b> Rien n'est perdu : l'élève se reconnecte avec le même code, le même nom et le même matricule et reprend là où il était. Si la copie a été remise par erreur, vous pouvez la <strong>rouvrir</strong> (section 9).</div>
+<div class="tip"><b>Panne, fermeture accidentelle, redémarrage</b> Rien n'est perdu : l'élève se reconnecte avec le même code, le même nom et le même matricule et reprend là où il était. S'il a éteint le poste ou fermé sa session sans remettre, la copie est <strong>remise automatiquement</strong> (section 6, « Remise automatique ») ; si c'était une erreur, vous pouvez la <strong>rouvrir</strong> (section 9).</div>
 
 <h2 class="pb">9. Surveiller en direct (page Suivi)</h2>
 <p>Depuis le tableau de bord, cliquez <span class="btn">Suivi</span>. La page se rafraîchit toute seule toutes les 5 secondes.</p>
@@ -296,12 +297,12 @@
 <h2 class="pb">14. Présences et absences</h2>
 <p>Le Collège peut produire des rapports de présence aux examens sans double saisie : vous cochez, le secrétariat consulte.</p>
 <ol class="steps">
-  <li>Dans l'examen, étape 1 : remplissez <strong>Liste des élèves (présences)</strong> (un nom par ligne) — ou associez une liste de classe — et ajoutez la <strong>plage horaire</strong> de la passation.</li>
+  <li>Dans l'examen, étape 1 : section <strong>Présences — liste des élèves</strong>, choisissez la <strong>liste de classe</strong> des élèves attendus (gérez vos listes dans l'onglet <em>Classes</em>), cochez <strong>Exempté</strong> pour les élèves dispensés, et ajoutez la <strong>plage horaire</strong> de la passation.</li>
   <li>Le jour venu, page Suivi → onglet <strong>Présences</strong>. La <strong>date</strong> est proposée d'après la plage (ou choisissez-la) et la <strong>période</strong> (AM = 9 h à midi, PM = 13 h à 16 h) d'après l'heure de la plage.</li>
-  <li>Pour chaque élève : <span class="btn green">Présent</span> ou <span class="btn red">Absent</span>. Raccourcis : <span class="btn">Selon les connexions</span> (présent = l'élève s'est connecté à l'examen à cette date et période), <span class="btn">Tous présents</span>.</li>
+  <li>Pour chaque élève : <span class="btn green">Présent</span> ou <span class="btn red">Absent</span>. Un élève <strong>Exempté</strong> apparaît avec la mention et le statut « Exempté (non attendu) » ; vous pouvez tout de même le marquer <span class="btn green">Présent</span> s'il se présente. Raccourcis : <span class="btn">Selon les connexions</span> (présent = l'élève s'est connecté à l'examen à cette date et période), <span class="btn">Tous présents</span>.</li>
   <li><span class="btn">Enregistrer</span>. Le secrétariat voit aussitôt le rapport ; vous pouvez corriger à tout moment.</li>
 </ol>
-<div class="tip"><b>Rappel du secrétariat</b> Si un examen planifié n'a pas encore ses présences, le secrétariat peut vous envoyer un courriel « Présences à enregistrer » avec le lien direct vers l'onglet. Les comptes <strong>Secrétariat</strong> n'ont accès qu'aux rapports (date, AM/PM, présences/absences, enseignant, examen ; impression, PDF, Excel), jamais aux copies.</div>
+<div class="tip"><b>Rappel du secrétariat</b> Si un examen planifié n'a pas encore ses présences, le secrétariat peut vous envoyer un courriel « Présences à enregistrer » avec le lien direct vers l'onglet. Les comptes <strong>Secrétariat</strong> n'ont accès qu'aux rapports (date, AM/PM, présences / absences / exemptés, enseignant, examen ; impression, PDF, Excel), jamais aux copies. Les administrateurs ont les mêmes rapports via le lien <em>Présences</em>.</div>
 
 <h2 class="pb">15. Pour les administrateurs</h2>
 <table>
