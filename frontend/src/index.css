@@ -70,7 +70,7 @@ h1, h2, h3, h4, .font-display { font-family: "Outfit", sans-serif; }
 .fade-up { animation: fadeUp 0.5s ease both; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-@media print { body { display: none !important; } }
+@media print { body:not(.print-allowed) { display: none !important; } }
 
 .pdf-text-layer { line-height: 1; text-align: initial; transform-origin: 0 0; text-size-adjust: none; -webkit-text-size-adjust: none; forced-color-adjust: none; }
 .pdf-text-layer :is(span, br) { color: transparent; position: absolute; white-space: pre; transform-origin: 0 0; }

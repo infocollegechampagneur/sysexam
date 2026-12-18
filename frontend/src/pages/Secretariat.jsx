@@ -71,6 +71,7 @@ export default function Secretariat() {
     catch (e) { toast.error("Impossible de générer le PDF"); } finally { setPdfBusy(false); }
   };
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { document.body.classList.add("print-allowed"); return () => document.body.classList.remove("print-allowed"); }, []);
 
   const csv = () => {
     const lines = [["Date", "Période", "Examen", "Enseignant·e", "Élève", "Statut", "Marqué par", "Marqué le"].join(";")];
