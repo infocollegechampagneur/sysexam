@@ -1354,18 +1354,17 @@ async def exam_relay_test(exam_id: str, user: dict = Depends(current_teacher)):
     return {"ok": True, "subject_tag": f"[MonExam:{exam.get('alert_key')}]"}
 
 
-@api.post("/exams/{exam_id}/duplicate", status_code=201)
 class DuplicateIn(BaseModel):
     title: Optional[str] = None
+    groups: List[str] = []
 
 
-async def duplicate_exam(exam_id: str, body: Optional[DuplicateIn] = None, user: dict = Depends(current_teacher)):
-    src = await own_exam(exam_id, user)
+async def clone_exam(src: dict, user: dict, title: str) -> dict:
     code = new_code()
     while await db.exams.find_one({"code": code}):
         code = new_code()
     exam = {k: v for k, v in src.items() if k not in ("id", "code", "teacher_id", "created_at", "paused_at", "pause_message", "file", "extra_files", "managers")}
-    exam.update({"id": str(uuid.uuid4()), "code": code, "teacher_id": user["id"], "title": (body.title.strip() if body and body.title and body.title.strip() else f"{src['title']} (copie)"), "status": "draft", "alert_key": new_alert_key(), "relay_email": None,
+    exam.update({"id": str(uuid.uuid4()), "code": code, "teacher_id": user["id"], "title": title, "status": "draft", "alert_key": new_alert_key(), "relay_email": None,
                  "windows": [], "file": None, "extra_files": [], "managers": [m for m in (src.get("managers") or []) + [src["teacher_id"]] if m != user["id"]], "created_at": now_iso()})
     exam["settings"] = {**(src.get("settings") or {}), "exit_code": new_exit_code()}
     async def clone(f):
@@ -1378,6 +1377,18 @@ async def duplicate_exam(exam_id: str, body: Optional[DuplicateIn] = None, user:
     await db.exams.insert_one(exam)
     exam.pop("_id", None)
     return exam
+
+
+@api.post("/exams/{exam_id}/duplicate", status_code=201)
+async def duplicate_exam(exam_id: str, body: Optional[DuplicateIn] = None, user: dict = Depends(current_teacher)):
+    src = await own_exam(exam_id, user)
+    groups = [g.strip() for g in (body.groups if body else []) if g and g.strip()]
+    if groups:
+        base = (body.title.strip() if body and body.title and body.title.strip() else src["title"])
+        exams = [await clone_exam(src, user, f"{base} — {g}") for g in groups]
+        return {"created": len(exams), "exams": [{"id": e["id"], "title": e["title"], "code": e["code"]} for e in exams]}
+    title = body.title.strip() if body and body.title and body.title.strip() else f"{src['title']} (copie)"
+    return await clone_exam(src, user, title)
 
 
 @api.put("/exams/{exam_id}")

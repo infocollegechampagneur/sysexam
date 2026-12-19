@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Plus, Copy, Pencil, BarChart3, Trash2, FileText, ListChecks, PenLine, Users, AlertTriangle, ClipboardList, CalendarClock, CopyPlus, Search, X, Radio } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
@@ -12,6 +12,7 @@ import { TeacherLayout } from "@/components/TeacherLayout";
 import { api, formatErr } from "@/lib/api";
 import { TOOLS, STATUS_LABELS } from "@/lib/tools";
 import { AllExamsPauseControl } from "@/components/PauseControls";
+import { DuplicateDialog } from "@/components/DuplicateDialog";
 
 const TYPE_ICON = { form: ListChecks, redaction: PenLine, document: FileText };
 const TYPE_LABEL = { form: "Formulaire", redaction: "Rédaction", document: "Document" };
@@ -24,20 +25,13 @@ const Stat = ({ icon: Icon, label, value, testId }) => (
   </div>
 );
 
-const ExamCard = ({ exam, onDelete, isAdmin }) => {
+const ExamCard = ({ exam, onDelete, isAdmin, onChanged }) => {
   const Icon = TYPE_ICON[exam.exam_type] || ListChecks;
-  const nav = useNavigate();
-  const duplicate = async () => {
-    const title = window.prompt("Nom du nouvel examen (ex. ajoutez le groupe) :\nTout est copié : consignes, questions, documents téléversés, outils, réglages. Les plages horaires et les copies d'élèves ne sont pas copiées.", `${exam.title} — groupe `);
-    if (title === null) return;
-    try {
-      const { data } = await api.post(`/exams/${exam.id}/duplicate`, { title });
-      toast.success(`Copie créée : « ${data.title} » (brouillon, nouveau code ${data.code})`);
-      nav(`/enseignant/examens/${data.id}`);
-    } catch (e) { toast.error(formatErr(e)); }
-  };
+  const [dup, setDup] = useState(false);
+  const duplicate = () => setDup(true);
   return (
     <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md" data-testid={`exam-card-${exam.code}`}>
+      {dup && <DuplicateDialog exam={exam} open={dup} onOpenChange={setDup} onDone={onChanged} />}
       <div className="flex items-start justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-800"><Icon className="h-3.5 w-3.5" />{TYPE_LABEL[exam.exam_type]}</span>
         <Badge variant="outline" className={STATUS_CLS[exam.status]} data-testid={`exam-status-${exam.code}`}>{STATUS_LABELS[exam.status]}</Badge>
@@ -157,7 +151,7 @@ export default function Dashboard() {
         <Stat icon={AlertTriangle} label="Copies signalées" value={list.reduce((a, e) => a + e.flagged_count, 0)} testId="stat-flagged" />
       </div>
       <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" data-testid="exam-list">
-        {list.map((e) => <ExamCard key={e.id} exam={e} onDelete={del} isAdmin={isAdmin} />)}
+        {list.map((e) => <ExamCard key={e.id} exam={e} onDelete={del} isAdmin={isAdmin} onChanged={load} />)}
         {exams && !list.length && <p className="text-slate-500" data-testid="exam-list-empty">{nq ? "Aucun examen ne correspond à cette recherche." : "Aucun examen pour l'instant. Créez votre premier examen."}</p>}
       </div>
     </TeacherLayout>
