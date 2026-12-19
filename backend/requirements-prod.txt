@@ -11,3 +11,4 @@ PyJWT==2.15.1
 mammoth==1.13.0
 httpx==0.28.1
 pymupdf==1.28.2
+openpyxl==3.1.5
