@@ -29,7 +29,7 @@ import httpx
 import mammoth
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends, UploadFile, File, Header
 from starlette.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import DuplicateKeyError
 from pydantic import BaseModel, Field, field_validator
@@ -65,6 +65,12 @@ async def drop_file(file_doc: Optional[dict]):
             pass
 
 app = FastAPI()
+
+
+@app.exception_handler(Exception)
+async def unhandled_error(request: Request, exc: Exception):
+    logger.exception("Erreur non gérée sur %s", request.url.path)
+    return JSONResponse(status_code=500, content={"detail": f"Erreur serveur : {type(exc).__name__}: {exc}"[:300]})
 api = APIRouter(prefix="/api")
 
 TOOLS = ["usito", "wordreference", "antidote", "wordq", "lexibar"]
