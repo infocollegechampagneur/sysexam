@@ -199,6 +199,7 @@ class ExamIn(BaseModel):
     windows: List[Dict[str, str]] = []
     attendance_roster: List[str] = []
     attendance_class_id: Optional[str] = None
+    attendance_class_ids: List[str] = []
     attendance_exempt: List[str] = []
 
 
@@ -355,18 +356,30 @@ def norm_name(n: str) -> str:
     return " ".join(unicodedata.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower().split())
 
 
-async def roster_of(exam: dict) -> List[str]:
-    names: List[str] = []
-    cid = exam.get("attendance_class_id") or exam.get("class_id")
-    if cid:
-        cls = await db.classes.find_one({"id": cid}, {"_id": 0, "students": 1}) or {}
-        names = [st.get("name", "").strip() for st in cls.get("students") or [] if st.get("name")]
-    if not names:
-        names = [n.strip() for n in (exam.get("attendance_roster") or []) if n and n.strip()]
+def attendance_class_ids(exam: dict) -> List[str]:
+    ids = list(exam.get("attendance_class_ids") or [])
+    if not ids and exam.get("attendance_class_id"):
+        ids = [exam["attendance_class_id"]]
+    if not ids and exam.get("class_id"):
+        ids = [exam["class_id"]]
+    return ids
+
+
+async def roster_of(exam: dict) -> List[Dict[str, str]]:
+    rows: List[Dict[str, str]] = []
+    ids = attendance_class_ids(exam)
+    if ids:
+        classes = {c["id"]: c async for c in db.classes.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "students": 1})}
+        for cid in ids:
+            c = classes.get(cid)
+            if c:
+                rows += [{"name": st.get("name", "").strip(), "group": c.get("name", "")} for st in c.get("students") or [] if st.get("name")]
+    if not rows:
+        rows = [{"name": n.strip(), "group": ""} for n in (exam.get("attendance_roster") or []) if n and n.strip()]
     seen, out = set(), []
-    for n in names:
-        if norm_name(n) not in seen:
-            seen.add(norm_name(n)); out.append(n)
+    for r in rows:
+        if norm_name(r["name"]) not in seen:
+            seen.add(norm_name(r["name"])); out.append(r)
     return out
 
 
@@ -396,8 +409,8 @@ async def get_attendance(exam_id: str, date: Optional[str] = None, period: Optio
         if local.date().isoformat() == date and ("PM" if local.hour >= 12 else "AM") == period:
             seen.add(norm_name(sess.get("student_name", "")))
     exempt = {norm_name(n) for n in exam.get("attendance_exempt") or []}
-    rows = [{"name": n, "status": marks.get(n), "connected": norm_name(n) in seen, "exempt": norm_name(n) in exempt} for n in roster]
-    return {"date": date, "period": period, "dates": dates, "periods": PERIODS, "rows": rows, "roster_size": len(roster), "from_class": bool(exam.get("attendance_class_id") or exam.get("class_id"))}
+    rows = [{"name": r["name"], "group": r["group"], "status": marks.get(r["name"]), "connected": norm_name(r["name"]) in seen, "exempt": norm_name(r["name"]) in exempt} for r in roster]
+    return {"date": date, "period": period, "dates": dates, "periods": PERIODS, "rows": rows, "roster_size": len(roster), "from_class": bool(attendance_class_ids(exam)), "groups": len({r["group"] for r in roster if r["group"]})}
 
 
 @api.put("/exams/{exam_id}/attendance")
@@ -1915,21 +1928,33 @@ async def session_tools(session_id: str, body: SessionToolsIn, user: dict = Depe
 
 
 # ---------- Teacher: classes ----------
+def class_owner(user: dict, teacher_id: Optional[str]) -> str:
+    if teacher_id and teacher_id != user["id"]:
+        if user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Réservé aux administrateurs")
+        return teacher_id
+    return user["id"]
+
+
 @api.get("/classes")
-async def list_classes(user: dict = Depends(current_teacher)):
-    return await db.classes.find({"teacher_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(500)
+async def list_classes(teacher_id: Optional[str] = None, user: dict = Depends(current_teacher)):
+    return await db.classes.find({"teacher_id": class_owner(user, teacher_id)}, {"_id": 0}).sort("created_at", -1).to_list(500)
 
 
 @api.post("/classes")
-async def create_class(body: ClassIn, user: dict = Depends(current_teacher)):
-    cls = {**body.model_dump(), "id": str(uuid.uuid4()), "teacher_id": user["id"], "created_at": now_iso()}
+async def create_class(body: ClassIn, teacher_id: Optional[str] = None, user: dict = Depends(current_teacher)):
+    owner = class_owner(user, teacher_id)
+    cls = {**body.model_dump(), "id": str(uuid.uuid4()), "teacher_id": owner, "created_at": now_iso()}
+    if owner != user["id"]:
+        cls["created_by_admin"] = user.get("name", "")
     await db.classes.insert_one(cls)
     cls.pop("_id", None)
     return cls
 
 
 async def own_class(class_id: str, user: dict) -> dict:
-    cls = await db.classes.find_one({"id": class_id, "teacher_id": user["id"]}, {"_id": 0})
+    q = {"id": class_id} if user.get("role") == "admin" else {"id": class_id, "teacher_id": user["id"]}
+    cls = await db.classes.find_one(q, {"_id": 0})
     if not cls:
         raise HTTPException(status_code=404, detail="Classe introuvable")
     return cls
@@ -1952,6 +1977,7 @@ async def delete_class(class_id: str, user: dict = Depends(current_teacher)):
     await own_class(class_id, user)
     await db.classes.delete_one({"id": class_id})
     await db.exams.update_many({"class_id": class_id}, {"$set": {"class_id": None}})
+    await db.exams.update_many({"attendance_class_ids": class_id}, {"$pull": {"attendance_class_ids": class_id}})
     return {"ok": True}
 
 

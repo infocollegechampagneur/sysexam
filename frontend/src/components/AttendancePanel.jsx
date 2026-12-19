@@ -71,7 +71,7 @@ export const AttendancePanel = ({ examId }) => {
         </div>
       </div>
       <p className="mt-3 text-sm text-slate-600" data-testid="attendance-summary">
-        <strong>{fmtDate(date)}</strong> · {period} · {data.roster_size} élève(s) sur la liste{data.from_class ? " (liste de la classe)" : ""} · <span className="text-emerald-700">{nPresent} présent(s)</span> · <span className="text-rose-700">{nAbsent} absent(s)</span>{nExempt > 0 && <> · <span className="text-indigo-700">{nExempt} exempté(s)</span></>}
+        <strong>{fmtDate(date)}</strong> · {period} · {data.roster_size} élève(s){data.from_class ? ` (${data.groups > 1 ? `${data.groups} listes de classe` : "liste de classe"})` : " sur la liste"} · <span className="text-emerald-700">{nPresent} présent(s)</span> · <span className="text-rose-700">{nAbsent} absent(s)</span>{nExempt > 0 && <> · <span className="text-indigo-700">{nExempt} exempté(s)</span></>}
         {dirty && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">non enregistré</span>}
       </p>
       {!data.rows.length ? (
@@ -80,11 +80,12 @@ export const AttendancePanel = ({ examId }) => {
         </div>
       ) : (
         <table className="mt-3 w-full text-sm" data-testid="attendance-table">
-          <thead><tr className="text-left text-xs uppercase tracking-wide text-slate-500"><th className="py-2">Élève</th><th className="py-2">Connexion</th><th className="py-2 text-right">Présence</th></tr></thead>
+          <thead><tr className="text-left text-xs uppercase tracking-wide text-slate-500"><th className="py-2">Élève</th>{data.groups > 1 && <th className="py-2">Classe</th>}<th className="py-2">Connexion</th><th className="py-2 text-right">Présence</th></tr></thead>
           <tbody>
             {data.rows.map((r, i) => (
               <tr key={r.name} className="border-t border-slate-100" data-testid={`attendance-row-${i}`}>
                 <td className="py-2 font-medium text-slate-800">{r.name}{r.exempt && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800" data-testid={`attendance-exempt-badge-${i}`}>Exempté</span>}</td>
+                {data.groups > 1 && <td className="py-2 text-xs text-slate-500" data-testid={`attendance-group-${i}`}>{r.group}</td>}
                 <td className="py-2 text-xs">{r.connected ? <span className="text-emerald-700" data-testid={`attendance-connected-${i}`}>connecté·e à l'examen</span> : <span className="text-slate-400">—</span>}</td>
                 <td className="py-2">
                   <div className="flex justify-end gap-1.5">
