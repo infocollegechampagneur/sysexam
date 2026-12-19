@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Plus, Copy, Pencil, BarChart3, Trash2, FileText, ListChecks, PenLine, Users, AlertTriangle, ClipboardList, CalendarClock, CopyPlus, Search, X, Radio } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
@@ -27,6 +27,7 @@ const Stat = ({ icon: Icon, label, value, testId }) => (
 
 const ExamCard = ({ exam, onDelete, isAdmin, onChanged }) => {
   const Icon = TYPE_ICON[exam.exam_type] || ListChecks;
+  const nav = useNavigate();
   const [dup, setDup] = useState(false);
   const duplicate = () => setDup(true);
   return (
