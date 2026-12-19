@@ -24,6 +24,7 @@ from zoneinfo import ZoneInfo
 from typing import List, Optional, Dict, Any
 
 import unicodedata
+import csv
 import httpx
 import mammoth
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends, UploadFile, File, Header
@@ -1354,13 +1355,17 @@ async def exam_relay_test(exam_id: str, user: dict = Depends(current_teacher)):
 
 
 @api.post("/exams/{exam_id}/duplicate", status_code=201)
-async def duplicate_exam(exam_id: str, user: dict = Depends(current_teacher)):
+class DuplicateIn(BaseModel):
+    title: Optional[str] = None
+
+
+async def duplicate_exam(exam_id: str, body: Optional[DuplicateIn] = None, user: dict = Depends(current_teacher)):
     src = await own_exam(exam_id, user)
     code = new_code()
     while await db.exams.find_one({"code": code}):
         code = new_code()
     exam = {k: v for k, v in src.items() if k not in ("id", "code", "teacher_id", "created_at", "paused_at", "pause_message", "file", "extra_files", "managers")}
-    exam.update({"id": str(uuid.uuid4()), "code": code, "teacher_id": user["id"], "title": f"{src['title']} (copie)", "status": "draft", "alert_key": new_alert_key(), "relay_email": None,
+    exam.update({"id": str(uuid.uuid4()), "code": code, "teacher_id": user["id"], "title": (body.title.strip() if body and body.title and body.title.strip() else f"{src['title']} (copie)"), "status": "draft", "alert_key": new_alert_key(), "relay_email": None,
                  "windows": [], "file": None, "extra_files": [], "managers": [m for m in (src.get("managers") or []) + [src["teacher_id"]] if m != user["id"]], "created_at": now_iso()})
     exam["settings"] = {**(src.get("settings") or {}), "exit_code": new_exit_code()}
     async def clone(f):
@@ -1369,7 +1374,7 @@ async def duplicate_exam(exam_id: str, user: dict = Depends(current_teacher)):
         return {**f, "id": str(uuid.uuid4()), "gridfs_id": str(fid), "uploaded_at": now_iso()}
     if src.get("file"):
         exam["file"] = await clone(src["file"])
-        exam["extra_files"] = [await clone(x) for x in src.get("extra_files") or []]
+    exam["extra_files"] = [await clone(x) for x in src.get("extra_files") or []]
     await db.exams.insert_one(exam)
     exam.pop("_id", None)
     return exam
@@ -1979,6 +1984,93 @@ async def delete_class(class_id: str, user: dict = Depends(current_teacher)):
     await db.exams.update_many({"class_id": class_id}, {"$set": {"class_id": None}})
     await db.exams.update_many({"attendance_class_ids": class_id}, {"$pull": {"attendance_class_ids": class_id}})
     return {"ok": True}
+
+
+IMPORT_HEADERS = ["Courriel enseignant", "Classe", "Élève", "Matricule"]
+
+
+@api.get("/admin/classes/template")
+async def classes_template(_: dict = Depends(current_admin)):
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Listes de classe"
+    ws.append(IMPORT_HEADERS)
+    for c in ws[1]:
+        c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="1E3A8A")
+    ws.append(["prenom.nom@champagneur.qc.ca", "Groupe 101", "Tremblay, Léa", "1234567"])
+    ws.append(["prenom.nom@champagneur.qc.ca", "Groupe 101", "Gagnon, Noah", "1234568"])
+    ws.append(["autre.prof@champagneur.qc.ca", "Groupe 202", "Roy, Zoé", ""])
+    for col, w in zip("ABCD", (34, 18, 30, 14)):
+        ws.column_dimensions[col].width = w
+    ws.freeze_panes = "A2"
+    notes = wb.create_sheet("Instructions")
+    for line in ["Une ligne par élève.", "Courriel enseignant : l'adresse de connexion de l'enseignant·e (la classe est créée dans son compte).",
+                 "Classe : nom de la liste (ex. Groupe 101). Si une liste du même nom existe déjà chez cet·te enseignant·e, ses élèves sont remplacés.",
+                 "Élève : nom complet. Matricule : facultatif.", "Supprimez les lignes d'exemple avant d'importer. Format .xlsx ou .csv (séparateur ; ou ,)."]:
+        notes.append([line])
+    notes.column_dimensions["A"].width = 110
+    buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+    return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": 'attachment; filename="gabarit-listes-de-classe.xlsx"'})
+
+
+def _import_rows(data: bytes, filename: str) -> List[List[str]]:
+    name = (filename or "").lower()
+    if name.endswith(".xlsx") or name.endswith(".xlsm"):
+        import openpyxl
+        wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+        ws = wb.worksheets[0]
+        return [["" if v is None else str(v).strip() for v in row] for row in ws.iter_rows(values_only=True)]
+    text = data.decode("utf-8-sig", errors="replace")
+    if not text.strip():
+        return []
+    dialect = csv.Sniffer().sniff(text[:2000], delimiters=";,\t") if len(text) > 10 else csv.excel
+    return [[c.strip() for c in row] for row in csv.reader(io.StringIO(text), dialect)]
+
+
+@api.post("/admin/classes/import")
+async def import_classes(file: UploadFile = File(...), user: dict = Depends(current_admin)):
+    data = await file.read()
+    try:
+        rows = _import_rows(data, file.filename or "")
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Fichier illisible : {e}")
+    rows = [r for r in rows if any(c for c in r)]
+    if not rows:
+        raise HTTPException(status_code=400, detail="Le fichier est vide")
+    head = [norm_name(c) for c in rows[0]]
+    if head and ("courriel" in head[0] or "enseignant" in head[0]):
+        rows = rows[1:]
+    teachers = {u["email"].lower(): u for u in await db.users.find({"role": {"$in": ["teacher", "admin"]}}, {"_id": 0, "id": 1, "email": 1, "name": 1}).to_list(2000)}
+    groups: Dict[tuple, List[dict]] = {}
+    errors: List[str] = []
+    for i, r in enumerate(rows, start=2):
+        r = (r + ["", "", "", ""])[:4]
+        email, cname, student, number = r[0].lower(), r[1], r[2], r[3]
+        if not email or not cname or not student:
+            errors.append(f"ligne {i} : courriel, classe ou élève manquant"); continue
+        if email.startswith("prenom.nom@") or email.startswith("autre.prof@"):
+            continue
+        t = teachers.get(email)
+        if not t:
+            errors.append(f"ligne {i} : aucun compte pour {email}"); continue
+        groups.setdefault((t["id"], cname), []).append({"id": str(uuid.uuid4()), "name": student, "student_number": number, "extra_time_percent": 0})
+    created = updated = 0
+    summary = []
+    for (tid, cname), students in groups.items():
+        seen, uniq = set(), []
+        for st in students:
+            if norm_name(st["name"]) not in seen:
+                seen.add(norm_name(st["name"])); uniq.append(st)
+        existing = await db.classes.find_one({"teacher_id": tid, "name": cname}, {"_id": 0, "id": 1})
+        if existing:
+            await db.classes.update_one({"id": existing["id"]}, {"$set": {"students": uniq, "imported_at": now_iso(), "created_by_admin": user.get("name", "")}}); updated += 1
+        else:
+            await db.classes.insert_one({"id": str(uuid.uuid4()), "teacher_id": tid, "name": cname, "students": uniq, "created_at": now_iso(), "imported_at": now_iso(), "created_by_admin": user.get("name", "")}); created += 1
+        tname = next((t["name"] for t in teachers.values() if t["id"] == tid), "")
+        summary.append({"teacher": tname, "class": cname, "students": len(uniq), "action": "mise à jour" if existing else "créée"})
+    return {"created": created, "updated": updated, "students": sum(x["students"] for x in summary), "errors": errors[:50], "classes": summary}
 
 
 # ---------- Student ----------

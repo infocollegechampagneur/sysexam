@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Users } from "lucide-react";
+import { Plus, Users, Download, Upload, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,48 @@ import { RosterEditor } from "@/components/RosterEditor";
 import { api, formatErr } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const ImportClasses = ({ onDone }) => {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const template = async () => {
+    try {
+      const { data } = await api.get("/admin/classes/template", { responseType: "blob" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = "gabarit-listes-de-classe.xlsx"; a.click();
+    } catch (err) { toast.error(formatErr(err)); }
+  };
+  const pick = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    setBusy(true);
+    try {
+      const fd = new FormData(); fd.append("file", f);
+      const { data } = await api.post("/admin/classes/import", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      setResult(data);
+      toast.success(`${data.created} liste(s) créée(s), ${data.updated} mise(s) à jour, ${data.students} élève(s)`);
+      onDone?.();
+    } catch (err) { toast.error(formatErr(err)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="w-full" data-testid="import-classes">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={template} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-blue-300 bg-white px-3 text-sm font-medium text-blue-900 hover:bg-blue-100" data-testid="classes-template-link"><Download className="h-4 w-4" />Gabarit Excel</button>
+        <label className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-blue-900 px-3 text-sm font-medium text-white hover:bg-blue-800 ${busy ? "opacity-60" : ""}`} data-testid="classes-import-label">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Importer Excel / CSV
+          <input type="file" accept=".xlsx,.xlsm,.csv,.txt" className="hidden" onChange={pick} disabled={busy} data-testid="classes-import-input" />
+        </label>
+        <span className="text-xs text-blue-800">Colonnes : Courriel enseignant · Classe · Élève · Matricule. Une liste du même nom chez le même enseignant est remplacée.</span>
+      </div>
+      {result && (
+        <div className="mt-3 rounded-md border border-blue-200 bg-white p-3 text-xs text-slate-700" data-testid="classes-import-result">
+          <p className="font-medium text-slate-900">{result.created} créée(s) · {result.updated} mise(s) à jour · {result.students} élève(s)</p>
+          <ul className="mt-1 max-h-40 overflow-y-auto">{result.classes.map((c, i) => <li key={i}>{c.teacher} — <strong>{c.class}</strong> : {c.students} élève(s) ({c.action})</li>)}</ul>
+          {result.errors.length > 0 && <div className="mt-2 rounded bg-rose-50 p-2 text-rose-800"><p className="font-medium">{result.errors.length} ligne(s) ignorée(s) :</p><ul className="max-h-32 overflow-y-auto">{result.errors.map((e, i) => <li key={i}>{e}</li>)}</ul></div>}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export default function Classes() {
   const [classes, setClasses] = useState([]);
@@ -57,6 +99,7 @@ export default function Classes() {
             </SelectContent>
           </Select>
           {owner !== "me" && <span className="text-xs text-blue-800">Les listes créées ici apparaîtront dans le compte de cet·te enseignant·e.</span>}
+          <ImportClasses onDone={load} />
         </div>
       )}
       <div className="mt-8 grid gap-6 lg:grid-cols-12">

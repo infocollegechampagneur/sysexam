@@ -28,8 +28,10 @@ const ExamCard = ({ exam, onDelete, isAdmin }) => {
   const Icon = TYPE_ICON[exam.exam_type] || ListChecks;
   const nav = useNavigate();
   const duplicate = async () => {
+    const title = window.prompt("Nom du nouvel examen (ex. ajoutez le groupe) :\nTout est copié : consignes, questions, documents téléversés, outils, réglages. Les plages horaires et les copies d'élèves ne sont pas copiées.", `${exam.title} — groupe `);
+    if (title === null) return;
     try {
-      const { data } = await api.post(`/exams/${exam.id}/duplicate`);
+      const { data } = await api.post(`/exams/${exam.id}/duplicate`, { title });
       toast.success(`Copie créée : « ${data.title} » (brouillon, nouveau code ${data.code})`);
       nav(`/enseignant/examens/${data.id}`);
     } catch (e) { toast.error(formatErr(e)); }
@@ -79,7 +81,7 @@ const ExamCard = ({ exam, onDelete, isAdmin }) => {
         {exam.admin_only ? <span className="flex-1 self-center text-xs text-slate-500" data-testid={`admin-only-${exam.code}`}>Examen de {exam.owner_name || "un enseignant"} — suppression seulement</span> : <>
           <Button size="sm" variant="outline" className="flex-1" onClick={() => nav(`/enseignant/examens/${exam.id}`)} data-testid={`edit-exam-${exam.code}`}><Pencil className="mr-1.5 h-3.5 w-3.5" />Modifier</Button>
           <Button size="sm" className="flex-1 bg-blue-900 hover:bg-blue-800" onClick={() => nav(`/enseignant/examens/${exam.id}/resultats`)} data-testid={`results-exam-${exam.code}`}><BarChart3 className="mr-1.5 h-3.5 w-3.5" />Suivi</Button>
-          <Button size="sm" variant="ghost" title="Dupliquer cet examen (nouveau brouillon à modifier, sans les copies)" onClick={duplicate} data-testid={`duplicate-exam-${exam.code}`}><CopyPlus className="h-4 w-4" /></Button>
+          <Button size="sm" variant="ghost" title="Dupliquer pour un autre groupe : mêmes consignes, questions, documents et réglages (nouveau code, sans les copies)" onClick={duplicate} data-testid={`duplicate-exam-${exam.code}`}><CopyPlus className="h-4 w-4" /></Button>
         </>}
         {(!exam.is_manager || isAdmin) && <AlertDialog>
           <AlertDialogTrigger asChild>
